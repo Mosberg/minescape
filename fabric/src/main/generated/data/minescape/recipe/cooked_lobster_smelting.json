@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 120,
+  "experience": 0.65,
+  "ingredient": "minescape:raw_lobster",
+  "result": {
+    "count": 1,
+    "id": "minescape:cooked_lobster"
+  }
+}

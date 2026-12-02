@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minescape:lumbridge_lodestone"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minescape:copper_ore",
+    "minescape:tin_ore"
+  ],
+  "result": {
+    "count": 2,
+    "id": "minescape:bronze_bar"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:anvil",
+    "minescape:bronze_bar"
+  ],
+  "result": {
+    "count": 1,
+    "id": "minescape:runescape_anvil"
+  }
+}

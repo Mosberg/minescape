@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "minescape:block/lumbridge_lodestone"
+  }
+}

@@ -1,0 +1,19 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Dev runs
+run/
+runs/
+**/src/generated/resources/.cache/
+
+# IDEs
+.idea/
+*.iml
+out/
+bin/
+
+# OS
+.DS_Store
+Thumbs.db

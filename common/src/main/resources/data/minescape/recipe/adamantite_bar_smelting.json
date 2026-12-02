@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 120,
+  "experience": 1.2,
+  "ingredient": "minescape:adamantite_ore",
+  "result": {
+    "count": 1,
+    "id": "minescape:adamantite_bar"
+  }
+}

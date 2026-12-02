@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 120,
+  "experience": 0.9,
+  "ingredient": "minescape:mithril_ore",
+  "result": {
+    "count": 1,
+    "id": "minescape:mithril_bar"
+  }
+}

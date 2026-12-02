@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 120,
+  "experience": 0.35,
+  "ingredient": "minescape:raw_shrimp",
+  "result": {
+    "count": 1,
+    "id": "minescape:cooked_shrimp"
+  }
+}

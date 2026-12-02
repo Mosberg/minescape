@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 120,
+  "experience": 1.5,
+  "ingredient": "minescape:runite_ore",
+  "result": {
+    "count": 1,
+    "id": "minescape:runite_bar"
+  }
+}

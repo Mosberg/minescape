@@ -1,0 +1,74 @@
+plugins {
+    id "net.neoforged.moddev"
+}
+
+evaluationDependsOn(":common")
+def commonMain = project(":common").sourceSets.main
+
+neoForge {
+    version = neoforge_version
+    validateAccessTransformers = true
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument("--nogui")
+        }
+        data {
+            clientData()
+        }
+        gameTestServer {
+            type = "gameTestServer"
+        }
+        configureEach {
+            gameDirectory = project.file("run/${name}")
+            if (providers.gradleProperty("ummJfr").isPresent()) {
+                jvmArgument "-XX:StartFlightRecording=filename=build/jfr/profile.jfr,dumponexit=true"
+            }
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+sourceSets.main.resources {
+    srcDir("src/generated/resources")
+}
+
+dependencies {
+    compileOnly project(":common")
+}
+
+tasks.named("compileJava", JavaCompile) {
+    source(commonMain.allJava)
+}
+
+tasks.named("sourcesJar", Jar) {
+    from(commonMain.allSource)
+}
+
+def expandProps = [
+    version          : project.version,
+    mod_id           : mod_id,
+    mod_name         : mod_name,
+    mod_author       : mod_author,
+    mod_description  : mod_description,
+    mod_license      : mod_license,
+    minecraft_version: minecraft_version,
+    neoforge_version : neoforge_version
+]
+
+tasks.named("processResources", ProcessResources) {
+    from(commonMain.resources)
+    inputs.properties(expandProps)
+    filesMatching("META-INF/neoforge.mods.toml") {
+        expand(expandProps)
+    }
+}

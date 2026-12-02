@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:lodestone",
+    "minescape:law_rune"
+  ],
+  "result": {
+    "count": 1,
+    "id": "minescape:lumbridge_lodestone"
+  }
+}

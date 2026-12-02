@@ -1,0 +1,42 @@
+plugins {
+    id "base"
+}
+
+subprojects {
+    apply plugin: "java"
+
+    group = rootProject.mod_group
+    version = rootProject.mod_version
+
+    base {
+        archivesName = "${rootProject.mod_id}-${project.name}"
+    }
+
+    java {
+        toolchain.languageVersion = JavaLanguageVersion.of(rootProject.java_version as int)
+        withSourcesJar()
+    }
+
+    repositories {
+        mavenCentral()
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = "UTF-8"
+        options.release = rootProject.java_version as int
+    }
+
+    // Capture values now: closures that run at execution time must not touch Project (configuration cache).
+    def licenseName = "LICENSE_${rootProject.mod_id}"
+    tasks.withType(Jar).configureEach {
+        from(rootProject.file("LICENSE")) {
+            rename { licenseName }
+        }
+        manifest.attributes(
+            "Specification-Title": rootProject.mod_name,
+            "Specification-Version": project.version,
+            "Implementation-Title": "${rootProject.mod_name} (${project.name})",
+            "Implementation-Version": project.version
+        )
+    }
+}

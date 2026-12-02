@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "minescape:air_rune",
+    "minescape:mind_rune"
+  ],
+  "result": {
+    "count": 1,
+    "id": "minescape:magic_spellbook"
+  }
+}

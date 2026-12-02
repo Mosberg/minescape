@@ -1,0 +1,11 @@
+// Loader-neutral code. Loader modules compile these sources directly into their own jars,
+// so nothing here may reference Fabric, NeoForge or Forge classes.
+dependencies {
+    testImplementation platform("org.junit:junit-bom:5.13.4")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.named("test", Test) {
+    useJUnitPlatform()
+}

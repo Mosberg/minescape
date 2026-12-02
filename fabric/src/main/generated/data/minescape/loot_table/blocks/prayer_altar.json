@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minescape:prayer_altar"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}
