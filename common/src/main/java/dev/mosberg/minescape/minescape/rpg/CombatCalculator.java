@@ -41,9 +41,9 @@ public final class CombatCalculator {
      * @param styleBonus    stance bonus for this style (0, 1, or 3)
      * @return effective attack level
      */
-        public static int effectiveAttackLevel(int level, double prayerMultiplier, Stance stance, int styleBonus) {
-            return (int) Math.floor(level * prayerMultiplier) + stance.attackBonus + styleBonus;
-        }
+    public static int effectiveAttackLevel(int level, double prayerMultiplier, Stance stance, int styleBonus) {
+        return (int) Math.floor(level * prayerMultiplier) + stance.attackBonus + styleBonus + 8;
+    }
 
     /**
      * Compute the effective defence level against melee or ranged.
@@ -54,7 +54,7 @@ public final class CombatCalculator {
      * @return effective defence level
      */
     public static int effectiveDefenceLevel(int defenceLevel, double prayerMultiplier, Stance stance) {
-        return (int) Math.floor(defenceLevel * prayerMultiplier) + stance.defenceBonus;
+        return (int) Math.floor(defenceLevel * prayerMultiplier) + stance.defenceBonus + 8;
     }
 
     /**
@@ -79,21 +79,21 @@ public final class CombatCalculator {
      * @param effectiveLevel effective attack level
      * @param attackBonus    equipment attack bonus for the style
      * @return maximum attack roll
-         */
-        public static int maxAttackRoll(int effectiveLevel, int attackBonus) {
-            return effectiveLevel * (attackBonus + 8) + 64;
-        }
+     */
+    public static int maxAttackRoll(int effectiveLevel, int attackBonus) {
+        return effectiveLevel * (attackBonus + 64);
+    }
 
-        /**
-         * Compute the defence roll for melee or ranged.
-         *
-         * @param effectiveLevel effective defence level
-         * @param defenceBonus   equipment defence bonus for the style
-         * @return defence roll
-         */
-        public static int defenceRoll(int effectiveLevel, int defenceBonus) {
-            return effectiveLevel * (defenceBonus + 8) + 64;
-        }
+    /**
+     * Compute the defence roll for melee or ranged.
+     *
+     * @param effectiveLevel effective defence level
+     * @param defenceBonus   equipment defence bonus for the style
+     * @return defence roll
+     */
+    public static int defenceRoll(int effectiveLevel, int defenceBonus) {
+        return effectiveLevel * (defenceBonus + 64);
+    }
 
     /**
      * Compute the hit chance from attack roll and defence roll.
@@ -103,10 +103,13 @@ public final class CombatCalculator {
      * @return hit chance as a value between 0.0 and 1.0
      */
     public static double hitChance(int attackRoll, int defenceRoll) {
+        if (attackRoll < 0 || defenceRoll < 0) {
+            throw new IllegalArgumentException("Combat rolls must be non-negative");
+        }
         if (attackRoll > defenceRoll) {
             return 1.0 - (double) (defenceRoll + 2) / (2.0 * (attackRoll + 1));
         } else {
-            return (double) (attackRoll + 1) / (2.0 * (defenceRoll + 1));
+            return (double) attackRoll / (2.0 * (defenceRoll + 1));
         }
     }
 
@@ -122,26 +125,26 @@ public final class CombatCalculator {
     }
 
     /**
-     * Compute the base maximum hit from Strength level and strength bonus.
+     * Compute the base maximum hit from effective Strength level and strength bonus.
      *
      * @param strengthLevel effective Strength level
-         * @param strengthBonus equipment strength bonus
-         * @return base maximum hit (before special attack / prayer / set modifiers)
+     * @param strengthBonus equipment strength bonus
+     * @return base maximum hit (before special attack / prayer / set modifiers)
          */
-        public static int baseMaxHit(int strengthLevel, int strengthBonus) {
-            return (int) Math.floor(0.125 * strengthLevel + 0.0625 * strengthBonus + 0.5);
-        }
+    public static int baseMaxHit(int effectiveStrengthLevel, int strengthBonus) {
+        return Math.max(0, (int) Math.floor(0.5 + effectiveStrengthLevel * (strengthBonus + 64) / 640.0));
+    }
 
-        /**
-         * Compute the base maximum hit from Ranged level and ranged strength bonus.
-         *
-         * @param rangedLevel    effective Ranged level
-         * @param rangedStrength equipment ranged strength bonus
-         * @return base maximum hit (before modifiers)
-         */
-        public static int baseRangedMaxHit(int rangedLevel, int rangedStrength) {
-            return (int) Math.floor(0.125 * rangedLevel + 0.0625 * rangedStrength + 0.5);
-        }
+    /**
+     * Compute the base maximum hit from effective Ranged level and ranged strength bonus.
+     *
+     * @param effectiveRangedLevel effective Ranged level
+     * @param rangedStrength       equipment ranged strength bonus
+     * @return base maximum hit (before modifiers)
+     */
+    public static int baseRangedMaxHit(int effectiveRangedLevel, int rangedStrength) {
+        return Math.max(0, (int) Math.floor(0.5 + effectiveRangedLevel * (rangedStrength + 64) / 640.0));
+    }
 
     /**
      * Apply special attack multiplier to a max hit.
@@ -174,11 +177,13 @@ public final class CombatCalculator {
      * @return damage dealt (0 if miss, 1-maxHit if hit)
      */
     public static int rollDamage(int maxHit, java.util.Random random, boolean hit) {
+        if (maxHit < 0) {
+            throw new IllegalArgumentException("Maximum hit must be non-negative");
+        }
         if (!hit) {
             return 0;
         }
-        int damage = random.nextInt(maxHit + 1);
-        return damage == 0 ? 1 : damage;
+        return (int) Math.max(1L, random.nextLong((long) maxHit + 1));
     }
 
     /**

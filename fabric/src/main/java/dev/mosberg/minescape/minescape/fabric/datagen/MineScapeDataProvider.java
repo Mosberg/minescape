@@ -24,6 +24,30 @@ public final class MineScapeDataProvider implements DataProvider {
         "bronze_pickaxe", "rune_pickaxe", "dragon_pickaxe", "staff_of_fire"
     );
 
+    private static final Set<String> BOW_ITEMS = Set.of(
+        "shortbow", "oak_shortbow", "willow_shortbow", "maple_shortbow", "yew_shortbow",
+        "magic_shortbow", "longbow", "oak_longbow", "willow_longbow", "maple_longbow",
+        "yew_longbow", "magic_longbow"
+    );
+
+    private static final Map<String, String> VANILLA_ITEM_MODELS = Map.ofEntries(
+        Map.entry("logs", "minecraft:block/oak_log"),
+        Map.entry("oak_logs", "minecraft:block/oak_log"),
+        Map.entry("willow_logs", "minecraft:block/birch_log"),
+        Map.entry("maple_logs", "minecraft:block/oak_log"),
+        Map.entry("yew_logs", "minecraft:block/dark_oak_log"),
+        Map.entry("magic_logs", "minecraft:block/warped_stem"),
+        Map.entry("arrow_shafts", "minecraft:item/stick"),
+        Map.entry("feathers", "minecraft:item/feather"),
+        Map.entry("bronze_arrows", "minecraft:item/arrow"),
+        Map.entry("iron_arrows", "minecraft:item/arrow"),
+        Map.entry("steel_arrows", "minecraft:item/arrow"),
+        Map.entry("mithril_arrows", "minecraft:item/arrow"),
+        Map.entry("adamant_arrows", "minecraft:item/arrow"),
+        Map.entry("rune_arrows", "minecraft:item/arrow"),
+        Map.entry("bow_string", "minecraft:item/string")
+    );
+
     private static final Map<String, String> ORE_DROPS = Map.of(
         "copper_ore_vein", "minescape:copper_ore",
         "tin_ore_vein", "minescape:tin_ore",
@@ -66,10 +90,14 @@ public final class MineScapeDataProvider implements DataProvider {
             lang.addProperty("item.minescape." + blockId, toTitleCase(blockId));
 
             JsonObject blockModel = new JsonObject();
-            blockModel.addProperty("parent", "minecraft:block/cube_all");
-            JsonObject textures = new JsonObject();
-            textures.addProperty("all", "minescape:block/" + blockId);
-            blockModel.add("textures", textures);
+            if ("fletching_table".equals(blockId)) {
+                blockModel.addProperty("parent", "minecraft:block/crafting_table");
+            } else {
+                blockModel.addProperty("parent", "minecraft:block/cube_all");
+                JsonObject textures = new JsonObject();
+                textures.addProperty("all", "minescape:block/" + blockId);
+                blockModel.add("textures", textures);
+            }
             futures.add(DataProvider.saveStable(cache, blockModel, blockModelProvider.json(id(blockId))));
 
             JsonObject variant = new JsonObject();
@@ -92,6 +120,19 @@ public final class MineScapeDataProvider implements DataProvider {
                 continue;
             }
             lang.addProperty("item.minescape." + itemId, toTitleCase(itemId));
+
+            if (BOW_ITEMS.contains(itemId)) {
+                futures.add(DataProvider.saveStable(cache, bowItemDefinition(),
+                    itemDefProvider.json(id(itemId))));
+                continue;
+            }
+
+            String vanillaModel = VANILLA_ITEM_MODELS.get(itemId);
+            if (vanillaModel != null) {
+                futures.add(DataProvider.saveStable(cache, itemDefinition(vanillaModel),
+                    itemDefProvider.json(id(itemId))));
+                continue;
+            }
 
             JsonObject itemModel = new JsonObject();
             itemModel.addProperty("parent", HANDHELD_ITEMS.contains(itemId)
@@ -160,12 +201,46 @@ public final class MineScapeDataProvider implements DataProvider {
     }
 
     private static JsonObject itemDefinition(String modelPath) {
+        JsonObject root = new JsonObject();
+        root.add("model", modelReference(modelPath));
+        return root;
+    }
+
+    private static JsonObject bowItemDefinition() {
+        JsonArray entries = new JsonArray();
+        entries.add(rangeEntry("minecraft:item/bow_pulling_1", 0.65f));
+        entries.add(rangeEntry("minecraft:item/bow_pulling_2", 0.9f));
+
+        JsonObject range = new JsonObject();
+        range.addProperty("type", "minecraft:range_dispatch");
+        range.add("entries", entries);
+        range.add("fallback", modelReference("minecraft:item/bow_pulling_0"));
+        range.addProperty("property", "minecraft:use_duration");
+        range.addProperty("scale", 0.05f);
+
+        JsonObject condition = new JsonObject();
+        condition.addProperty("type", "minecraft:condition");
+        condition.add("on_false", modelReference("minecraft:item/bow"));
+        condition.add("on_true", range);
+        condition.addProperty("property", "minecraft:using_item");
+
+        JsonObject root = new JsonObject();
+        root.add("model", condition);
+        return root;
+    }
+
+    private static JsonObject rangeEntry(String modelPath, float threshold) {
+        JsonObject entry = new JsonObject();
+        entry.add("model", modelReference(modelPath));
+        entry.addProperty("threshold", threshold);
+        return entry;
+    }
+
+    private static JsonObject modelReference(String modelPath) {
         JsonObject model = new JsonObject();
         model.addProperty("type", "minecraft:model");
         model.addProperty("model", modelPath);
-        JsonObject root = new JsonObject();
-        root.add("model", model);
-        return root;
+        return model;
     }
 
     private static JsonObject simpleDropLoot(String itemId) {

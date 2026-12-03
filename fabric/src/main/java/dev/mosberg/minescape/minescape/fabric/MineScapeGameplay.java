@@ -3,15 +3,22 @@ package dev.mosberg.minescape.minescape.fabric;
 import dev.mosberg.minescape.minescape.Constants;
 import dev.mosberg.minescape.minescape.fabric.network.MineScapeNetworking;
 import dev.mosberg.minescape.minescape.rpg.CombatCalculator;
+import dev.mosberg.minescape.minescape.rpg.FletchingRecipes;
 import dev.mosberg.minescape.minescape.rpg.MineScapeEconomy;
+import dev.mosberg.minescape.minescape.rpg.MeleeCombatRules;
+import dev.mosberg.minescape.minescape.rpg.MeleeWeaponRules;
 import dev.mosberg.minescape.minescape.rpg.PlayerSkillsData;
+import dev.mosberg.minescape.minescape.rpg.RangedCombatRules;
 import dev.mosberg.minescape.minescape.rpg.PrayerType;
+import dev.mosberg.minescape.minescape.rpg.SlayerTaskCatalog;
 import dev.mosberg.minescape.minescape.rpg.Skill;
+import dev.mosberg.minescape.minescape.rpg.SkillActivityXp;
 import dev.mosberg.minescape.minescape.rpg.SpellType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -20,12 +27,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -39,12 +49,30 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
-import java.util.HashMap;
 
 /**
  * Core server-side RuneScape gameplay mechanics on Fabric.
  */
 public final class MineScapeGameplay {
+    enum FletchingFailure {
+        NONE,
+        UNKNOWN_RECIPE,
+        WRONG_CATEGORY,
+        LEVEL_TOO_LOW,
+        MISSING_MATERIALS
+    }
+
+    record FletchingResult(
+        FletchingFailure failure,
+        FletchingRecipes.Recipe recipe,
+        PlayerSkillsData.LevelUpResult xpResult,
+        ItemStack remainder
+    ) {
+        boolean succeeded() {
+            return failure == FletchingFailure.NONE;
+        }
+    }
+
     private static final Map<String, Integer> ORE_MINING_LEVELS = Map.of(
         "copper_ore_vein", 1,
         "tin_ore_vein", 1,
@@ -61,52 +89,7 @@ public final class MineScapeGameplay {
         "runite_ore_vein", 125
     );
 
-    private static final Map<String, Integer> WEAPON_ATTACK_LEVELS = Map.of(
-        "bronze_scimitar", 1,
-        "iron_scimitar", 1,
-        "steel_scimitar", 5,
-        "mithril_scimitar", 20,
-        "adamant_scimitar", 30,
-        "rune_scimitar", 40,
-        "dragon_scimitar", 60,
-        "abyssal_whip", 70
-    );
-
-    /** Equipment attack bonus (slash) for MineScape weapons. */
-    private static final Map<String, Integer> WEAPON_ATTACK_BONUS = Map.of(
-        "bronze_scimitar", 14,
-        "iron_scimitar", 21,
-        "steel_scimitar", 27,
-        "mithril_scimitar", 35,
-        "adamant_scimitar", 45,
-        "rune_scimitar", 58,
-        "dragon_scimitar", 67,
-        "abyssal_whip", 70
-    );
-
-    /** Equipment strength bonus for MineScape weapons. */
-    private static final Map<String, Integer> WEAPON_STRENGTH_BONUS = Map.of(
-        "bronze_scimitar", 3,
-        "iron_scimitar", 8,
-        "steel_scimitar", 13,
-        "mithril_scimitar", 18,
-        "adamant_scimitar", 25,
-        "rune_scimitar", 33,
-        "dragon_scimitar", 40,
-        "abyssal_whip", 42
-    );
-
-    /** Special attack multiplier for MineScape weapons. */
-    private static final Map<String, Double> WEAPON_SPECIAL_MULTIPLIER = Map.of(
-        "dragon_scimitar", 1.15,
-        "abyssal_whip", 1.0
-    );
-
     private static int tickCounter = 0;
-
-    // Special attack system
-    private static final int SPECIAL_ATTACK_MAX = 100;
-    private static int specialAttackLevel = SPECIAL_ATTACK_MAX; // Start at max for testing
 
     private MineScapeGameplay() {}
 
@@ -212,20 +195,21 @@ public final class MineScapeGameplay {
         Identifier itemId = BuiltInRegistries.ITEM.getKey(held.getItem());
         PlayerSkillsData data = MineScapePlayerAttachment.get(player);
 
-        if (Constants.MOD_ID.equals(itemId.getNamespace())) {
-            Integer req = WEAPON_ATTACK_LEVELS.get(itemId.getPath());
-            if (req != null && data.getLevel(Skill.ATTACK) < req) {
-                player.sendSystemMessage(Component.literal(
-                    "You need Attack level " + req + " to wield this weapon effectively!")
-                    .withStyle(ChatFormatting.RED));
-                return;
-            }
+        MeleeWeaponRules.Profile weapon = MeleeWeaponRules.profileFor(itemId.toString()).orElse(null);
+        if (weapon != null && data.getLevel(Skill.ATTACK) < weapon.requiredAttackLevel()) {
+            player.sendSystemMessage(Component.literal(
+                "You need Attack level " + weapon.requiredAttackLevel() + " to wield this weapon effectively!")
+                .withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (!MineScapePlayerAttachment.getMeleeCombatState(player).tryStartAttack(
+            player.level().getGameTime(), MeleeCombatRules.ATTACK_COOLDOWN_TICKS)) {
+            return;
         }
 
         // OSRS combat calculation
         int attackLevel = data.getLevel(Skill.ATTACK);
         int strengthLevel = data.getLevel(Skill.STRENGTH);
-        int defenceLevel = data.getLevel(Skill.DEFENCE);
 
         // Prayer multipliers
         double attackPrayerMult = 1.0;
@@ -241,79 +225,81 @@ public final class MineScapeGameplay {
         // Stance: default Accurate (+3 attack)
         CombatCalculator.Stance stance = CombatCalculator.Stance.ACCURATE;
 
-        int weaponAtkBonus = WEAPON_ATTACK_BONUS.getOrDefault(itemId.getPath(), 0);
-        int weaponStrBonus = WEAPON_STRENGTH_BONUS.getOrDefault(itemId.getPath(), 0);
+        int weaponAtkBonus = weapon == null ? 0 : weapon.attackBonus();
+        int weaponStrBonus = weapon == null ? 0 : weapon.strengthBonus();
 
         int effectiveAttack = CombatCalculator.effectiveAttackLevel(
-            attackLevel, attackPrayerMult, stance, 3); // +3 for Accurate stance
+            attackLevel, attackPrayerMult, stance, 0);
         int attackRoll = CombatCalculator.maxAttackRoll(effectiveAttack, weaponAtkBonus);
 
-        // Target defence: use target's defence level if it's a player, otherwise default 1
-        int targetDefence = 1;
+        int targetDefence = MeleeCombatRules.npcDefenceLevel(living.getMaxHealth());
+        double defencePrayerMult = 1.0;
         if (target instanceof ServerPlayer targetPlayer) {
             PlayerSkillsData targetData = MineScapePlayerAttachment.get(targetPlayer);
             targetDefence = targetData.getLevel(Skill.DEFENCE);
+            if (targetData.getActivePrayer() == PrayerType.THICK_SKIN) {
+                defencePrayerMult = 1.05;
+            }
         }
-        int effectiveDefence = CombatCalculator.effectiveDefenceLevel(targetDefence, 1.0, stance);
-        int defenceRoll = CombatCalculator.defenceRoll(effectiveDefence, 0); // NPCs have no equipment bonus
+        int effectiveDefence = CombatCalculator.effectiveDefenceLevel(targetDefence, defencePrayerMult, stance);
+        int defenceRoll = CombatCalculator.defenceRoll(effectiveDefence, living.getArmorValue());
 
         double hitChance = CombatCalculator.hitChance(attackRoll, defenceRoll);
-                java.util.Random random = new java.util.Random(player.level().getRandom().nextLong());
+        java.util.Random random = new java.util.Random(player.level().getRandom().nextLong());
         boolean hit = CombatCalculator.rollHit(hitChance, random);
 
         if (!hit) {
             player.sendSystemMessage(Component.literal("You miss!").withStyle(ChatFormatting.GRAY));
-            // Award partial XP on miss (OSRS gives reduced XP)
-            MineScapePlayerAttachment.awardXp(player, Skill.ATTACK, 2);
+            awardMeleeCombatXp(player, false);
             return;
         }
 
         // Calculate max hit and roll damage
-        int baseMaxHit = CombatCalculator.baseMaxHit(strengthLevel, weaponStrBonus);
-        int maxHit = baseMaxHit;
-
-        // Apply prayer strength multiplier
-        if (strengthPrayerMult > 1.0) {
-            maxHit = (int) Math.floor(maxHit * strengthPrayerMult);
-        }
-
-        // Apply special attack multiplier
-        Double specialMult = WEAPON_SPECIAL_MULTIPLIER.get(itemId.getPath());
-        if (specialMult != null && specialMult > 1.0) {
-            maxHit = CombatCalculator.applySpecialAttack(maxHit, specialMult);
+        int effectiveStrength = (int) Math.floor(strengthLevel * strengthPrayerMult)
+            + stance.strengthBonus + 8;
+        int maxHit = CombatCalculator.baseMaxHit(effectiveStrength, weaponStrBonus);
+        if (target instanceof ServerPlayer targetPlayer
+            && MineScapePlayerAttachment.get(targetPlayer).getActivePrayer() == PrayerType.PROTECT_FROM_MELEE) {
+            maxHit = CombatCalculator.applyPvpProtection(maxHit);
         }
 
         int damage = CombatCalculator.rollDamage(maxHit, random, true);
 
-        // Apply damage to target
-        if (damage > 0 && living.isAlive()) {
-            living.hurtServer((ServerLevel) player.level(), player.damageSources().playerAttack(player), damage);
+        if (damage > 0 && living.isAlive()
+            && living.hurtServer((ServerLevel) player.level(), player.damageSources().playerAttack(player), damage)) {
             player.sendSystemMessage(Component.literal(
                 "You hit " + damage + " damage!").withStyle(ChatFormatting.GREEN));
+            awardMeleeCombatXp(player, true);
         }
+    }
 
-        // Award XP on successful hit
-        MineScapePlayerAttachment.awardXp(player, Skill.ATTACK, 4);
-        MineScapePlayerAttachment.awardXp(player, Skill.STRENGTH, 4);
-        MineScapePlayerAttachment.awardXp(player, Skill.HITPOINTS, 2);
+    private static void awardMeleeCombatXp(ServerPlayer player, boolean hit) {
+        MeleeCombatRules.XpAward xp = MeleeCombatRules.xpForAttack(hit);
+        if (xp.attack() > 0) {
+            MineScapePlayerAttachment.awardXp(player, Skill.ATTACK, xp.attack());
+        }
+        if (xp.strength() > 0) {
+            MineScapePlayerAttachment.awardXp(player, Skill.STRENGTH, xp.strength());
+        }
+        if (xp.hitpoints() > 0) {
+            MineScapePlayerAttachment.awardXp(player, Skill.HITPOINTS, xp.hitpoints());
+        }
     }
 
     public static float modifyIncomingDamage(ServerPlayer player, DamageSource source, float amount) {
         PlayerSkillsData data = MineScapePlayerAttachment.get(player);
         PrayerType prayer = data.getActivePrayer();
-        if (prayer == PrayerType.PROTECT_FROM_MELEE && source.getEntity() != null) {
-            return amount * 0.5f;
-        }
-        if (prayer == PrayerType.THICK_SKIN) {
-            return amount * 0.9f;
-        }
-        // PvP damage scaling: reduce damage by 50% in PvP areas (Wilderness-like)
-        if (source.getEntity() instanceof ServerPlayer attacker && 
-            attacker != player && 
-                    player.getAbilities().pvpEnable) {
-            return amount * 0.5f;
+        if (prayer == PrayerType.PROTECT_FROM_MELEE
+            && source.getEntity() != null
+            && source.getEntity() == source.getDirectEntity()
+            && !(source.getEntity() instanceof ServerPlayer)) {
+            return 0.0f;
         }
         return amount;
+    }
+
+    public static boolean blocksIncomingDamage(ServerPlayer player, DamageSource source) {
+        return modifyIncomingDamage(player, source, 1.0f) == 0.0f;
     }
 
     public static void onMobKilled(ServerPlayer killer, LivingEntity killed) {
@@ -329,55 +315,53 @@ public final class MineScapeGameplay {
             new ItemStack(coinsItem, coinCount)));
         level.addFreshEntity(new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
             new ItemStack(bonesItem, 1)));
+        String entityId = BuiltInRegistries.ENTITY_TYPE.getKey(killed.getType()).toString();
+        PlayerSkillsData data = MineScapePlayerAttachment.get(killer);
+        data.progressSlayerTask(entityId).ifPresent(progress -> {
+            MineScapePlayerAttachment.save(killer, data);
+            MineScapePlayerAttachment.awardXp(killer, Skill.SLAYER, progress.task().xpPerKill());
+            if (progress.completed()) {
+                killer.sendSystemMessage(Component.literal("Slayer task complete: ")
+                    .append(Component.translatable(progress.task().entityTranslationKey()))
+                    .withStyle(ChatFormatting.GOLD));
+            } else {
+                killer.sendSystemMessage(Component.literal(
+                    "Slayer task progress: " + progress.remaining() + " kills remaining.")
+                    .withStyle(ChatFormatting.YELLOW));
+            }
+        });
     }
 
-    /***
-     * Drains special attack energy by the given amount.
-     * Returns the remaining energy after draining.
-     */
-    public static int drainSpecialAttack(int amount) {
-        specialAttackLevel = Math.max(0, specialAttackLevel - amount);
-        return specialAttackLevel;
-    }
-
-    /***
-     * Checks if special attack is available (energy > 0).
-     * @return true if special attack can be used
-     */
-    public static boolean isSpecialAttackAvailable() {
-        return specialAttackLevel > 0;
-    }
-
-    /***
-     * Performs a special attack with the given weapon.
-     * Drains special attack energy and applies the special attack effect.
-     * @param player The player performing the special attack
-     * @param weaponId The item ID of the weapon being used
-     * @param target The target entity
-     * @return true if special attack was successful
-     */
-    public static boolean performSpecialAttack(ServerPlayer player, String weaponId, Entity target) {
-        if (!isSpecialAttackAvailable()) {
-            player.sendSystemMessage(Component.literal("Special attack energy is too low!").withStyle(ChatFormatting.GRAY));
+    public static boolean assignSlayerTask(ServerPlayer player, String taskId) {
+        SlayerTaskCatalog.Task task = SlayerTaskCatalog.find(taskId).orElse(null);
+        if (task == null) {
+            player.sendSystemMessage(Component.literal("Unknown Slayer task. Use /minescape slayer tasks.")
+                .withStyle(ChatFormatting.RED));
             return false;
         }
-        
-        // Drain special attack energy
-        specialAttackLevel = drainSpecialAttack(10);
-        
-        // Apply special attack effect based on weapon
-        if (weaponId.contains("scimitar") || weaponId.contains("whip")) {
-            // Special attack deals bonus damage
-            int bonusDamage = 15;
-            if (target instanceof LivingEntity livingTarget) {
-                livingTarget.hurtServer(player.level(), player.damageSources().playerAttack(player), bonusDamage);
-                player.sendSystemMessage(Component.literal("Special attack dealt 15 bonus damage!").withStyle(ChatFormatting.GREEN));
-            }
+        PlayerSkillsData data = MineScapePlayerAttachment.get(player);
+        if (data.hasSlayerTask()) {
+            player.sendSystemMessage(Component.literal("Complete your active Slayer task first.")
+                .withStyle(ChatFormatting.RED));
+            return false;
         }
-        
-        // Send feedback to player
-        player.sendSystemMessage(Component.literal("Special attack used! Energy: " + specialAttackLevel + "/100").withStyle(ChatFormatting.AQUA));
+        if (!data.assignSlayerTask(task)) {
+            player.sendSystemMessage(Component.literal(
+                "You need Slayer level " + task.requiredSlayerLevel() + " for that task.")
+                .withStyle(ChatFormatting.RED));
+            return false;
+        }
+        MineScapePlayerAttachment.save(player, data);
+        player.sendSystemMessage(Component.literal("Slayer task assigned: ")
+            .append(Component.translatable(task.entityTranslationKey()))
+            .append(Component.literal(" (" + task.killCount() + " kills)."))
+            .withStyle(ChatFormatting.GREEN));
         return true;
+    }
+
+    /** Awards Sailing XP from naval activities. */
+    public static void onSailingActivity(ServerPlayer player, String activityType, int xp) {
+        MineScapePlayerAttachment.awardXp(player, Skill.SAILING, xp);
     }
 
     /**
@@ -529,21 +513,14 @@ public final class MineScapeGameplay {
      * Award Fishing XP when a player catches a fish.
      * Call this from the loader-specific fishing hook.
      */
-    public static void onFishCaught(ServerPlayer player, Item fishItem) {
-                String path = BuiltInRegistries.ITEM.getKey(fishItem).getPath();
-            int xp = 10;
-            switch (path) {
-                case "raw_shrimp":
-                    xp = 20;
-                    break;
-                case "raw_lobster":
-                    xp = 30;
-                    break;
-                case "raw_shark":
-                    xp = 50;
-                    break;
-            }
-        MineScapePlayerAttachment.awardXp(player, Skill.FISHING, xp);
+    public static void onFishCaught(ServerPlayer player, ItemStack fish) {
+        int xp = SkillActivityXp.fishingXp(
+            BuiltInRegistries.ITEM.getKey(fish.getItem()).getPath(),
+            fish.is(ItemTags.FISHES),
+            fish.getCount());
+        if (xp > 0) {
+            MineScapePlayerAttachment.awardXp(player, Skill.FISHING, xp);
+        }
     }
 
     /**
@@ -560,21 +537,14 @@ public final class MineScapeGameplay {
      * Award Cooking XP when food is cooked.
      * Call this from the loader-specific smelting/cooking hook.
      */
-    public static void onFoodCooked(ServerPlayer player, Item cookedItem) {
-                String path = BuiltInRegistries.ITEM.getKey(cookedItem).getPath();
-            int xp = 10;
-            switch (path) {
-                case "cooked_shrimp":
-                    xp = 20;
-                    break;
-                case "cooked_lobster":
-                    xp = 30;
-                    break;
-                case "cooked_shark":
-                    xp = 50;
-                    break;
-            }
-        MineScapePlayerAttachment.awardXp(player, Skill.COOKING, xp);
+    public static void onFoodCooked(ServerPlayer player, ItemStack cookedFood) {
+        int xp = SkillActivityXp.cookingXp(
+            BuiltInRegistries.ITEM.getKey(cookedFood.getItem()).getPath(),
+            cookedFood.has(DataComponents.FOOD),
+            cookedFood.getCount());
+        if (xp > 0) {
+            MineScapePlayerAttachment.awardXp(player, Skill.COOKING, xp);
+        }
     }
 
     public static void usePrayerAltar(ServerPlayer player, BlockPos pos) {
@@ -596,6 +566,11 @@ public final class MineScapeGameplay {
             "Lumbridge Lodestone bound at " + pos.getX() + ", " + (pos.getY() + 1) + ", " + pos.getZ() + ".")
             .withStyle(ChatFormatting.GREEN));
         player.level().playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8f, 1.2f);
+    }
+
+    /** Awards Farming XP when crops are harvested. */
+    public static void onCropHarvested(ServerPlayer player, String cropPath, int xp) {
+        MineScapePlayerAttachment.awardXp(player, Skill.FARMING, xp);
     }
 
     public static void openFletchingTable(ServerPlayer player) {
@@ -680,8 +655,13 @@ public final class MineScapeGameplay {
         MineScapePlayerAttachment.awardXp(player, Skill.PRAYER, prayerXp);
         player.level().playSound(null, player.blockPosition(), SoundEvents.BONE_MEAL_USE, SoundSource.PLAYERS, 0.8f, 1.0f);
         player.sendSystemMessage(Component.literal(
-            "You bury the bones (+" + prayerXp + " Prayer XP).")
+            "You bury the bones (" + prayerXp + " Prayer XP).")
             .withStyle(ChatFormatting.GRAY));
+    }
+
+    /** Awards Construction XP from Player-Owned House activities. */
+    public static void onPOHActivity(ServerPlayer player, String activityType, int xp) {
+        MineScapePlayerAttachment.awardXp(player, Skill.CONSTRUCTION, xp);
     }
 
     public static void depositCoins(ServerPlayer player, InteractionHand hand) {
@@ -814,7 +794,7 @@ public final class MineScapeGameplay {
         }
 
         if (hit != null && hit.getEntity() instanceof LivingEntity target) {
-            target.hurtServer(level, player.damageSources().magic(), spell.baseDamage());
+            target.hurtServer(level, player.damageSources().indirectMagic(player, player), spell.baseDamage());
             if (fiery) {
                 target.igniteForSeconds(3);
             }
@@ -845,9 +825,13 @@ public final class MineScapeGameplay {
     }
 
     private static int countItem(ServerPlayer player, Item item) {
+        return countItem(player.getInventory(), item);
+    }
+
+    static int countItem(Inventory inventory, Item item) {
         int total = 0;
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack stack = player.getInventory().getItem(i);
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
             if (stack.is(item)) {
                 total += stack.getCount();
             }
@@ -856,9 +840,13 @@ public final class MineScapeGameplay {
     }
 
     private static void removeItem(ServerPlayer player, Item item, int amount) {
+        removeItem(player.getInventory(), item, amount);
+    }
+
+    private static void removeItem(Inventory inventory, Item item, int amount) {
         int remaining = amount;
-        for (int i = 0; i < player.getInventory().getContainerSize() && remaining > 0; i++) {
-            ItemStack stack = player.getInventory().getItem(i);
+        for (int i = 0; i < inventory.getContainerSize() && remaining > 0; i++) {
+            ItemStack stack = inventory.getItem(i);
             if (stack.is(item)) {
                 int take = Math.min(remaining, stack.getCount());
                 stack.shrink(take);
@@ -909,163 +897,104 @@ public final class MineScapeGameplay {
                 }
             }
             case "buy" -> buyFromShop(player, argument, 1);
-                case "fletch_bow" -> fletchBow(player, argument);
-                case "fletch_arrows" -> fletchArrows(player, argument);
+            case "fletch_bow" -> fletchBow(player, argument);
+            case "fletch_arrows" -> fletchArrows(player, argument);
             default -> {
             }
         }
     }
 
-        /**
-         * Handle bow fletching from the fletching table.
-         * argument format: "bow_type" (e.g., "shortbow", "oak_shortbow", "magic_longbow")
-         */
-        public static void fletchBow(ServerPlayer player, String bowType) {
-            PlayerSkillsData data = MineScapePlayerAttachment.get(player);
-        
-            // Map of bow types to required logs, bow string, and fletching level
-                    var bowRequirements = new java.util.HashMap<String, Object[]>();
-                    bowRequirements.put("shortbow", new Object[]{"logs", "bow_string", 1});
-                    bowRequirements.put("oak_shortbow", new Object[]{"oak_logs", "bow_string", 5});
-                    bowRequirements.put("willow_shortbow", new Object[]{"willow_logs", "bow_string", 10});
-                    bowRequirements.put("maple_shortbow", new Object[]{"maple_logs", "bow_string", 20});
-                    bowRequirements.put("yew_shortbow", new Object[]{"yew_logs", "bow_string", 30});
-                    bowRequirements.put("magic_shortbow", new Object[]{"magic_logs", "bow_string", 50});
-                    bowRequirements.put("longbow", new Object[]{"logs", "bow_string", 1});
-                    bowRequirements.put("oak_longbow", new Object[]{"oak_logs", "bow_string", 10});
-                    bowRequirements.put("willow_longbow", new Object[]{"willow_logs", "bow_string", 15});
-                    bowRequirements.put("maple_longbow", new Object[]{"maple_logs", "bow_string", 25});
-                    bowRequirements.put("yew_longbow", new Object[]{"yew_logs", "bow_string", 35});
-                    bowRequirements.put("magic_longbow", new Object[]{"magic_logs", "bow_string", 55});
+    public static void fletchBow(ServerPlayer player, String outputId) {
+        fletch(player, outputId, FletchingRecipes.Category.BOWS);
+    }
 
-            Object[] req = bowRequirements.get(bowType);
-            if (req == null) {
-                player.sendSystemMessage(Component.literal("Unknown bow type: " + bowType).withStyle(ChatFormatting.RED));
-                return;
-            }
+    public static void fletchArrows(ServerPlayer player, String outputId) {
+        fletch(player, outputId, FletchingRecipes.Category.ARROWS);
+    }
 
-            String logItem = (String) req[0];
-            String stringItem = (String) req[1];
-            int requiredLevel = (int) req[2];
+    private static void fletch(ServerPlayer player, String outputId, FletchingRecipes.Category category) {
+        PlayerSkillsData data = MineScapePlayerAttachment.get(player);
+        FletchingResult result = craftFletching(player.getInventory(), data, outputId, category);
+        if (!result.succeeded()) {
+            String message = switch (result.failure()) {
+                case UNKNOWN_RECIPE -> "Unknown fletching recipe: " + outputId;
+                case WRONG_CATEGORY -> "That recipe is not available in this category.";
+                case LEVEL_TOO_LOW -> "You need Fletching level " + result.recipe().requiredLevel()
+                    + " to make " + result.recipe().displayName() + ".";
+                case MISSING_MATERIALS -> "You need " + result.recipe().requirementSummary()
+                    + " to make " + result.recipe().displayName() + ".";
+                case NONE -> throw new IllegalStateException("Successful Fletching result has no failure");
+            };
+            player.sendSystemMessage(Component.literal(message).withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (!result.remainder().isEmpty()) {
+            player.level().addFreshEntity(new ItemEntity(
+                player.level(), player.getX(), player.getY() + 0.5, player.getZ(), result.remainder()));
+        }
+        MineScapePlayerAttachment.saveAndShowXp(player, data, Skill.FLETCHING, result.xpResult());
+        FletchingRecipes.Recipe recipe = result.recipe();
+        player.sendSystemMessage(Component.literal(
+            "You craft " + recipe.displayName() + " (+" + recipe.xpReward() + " Fletching XP).")
+            .withStyle(ChatFormatting.GREEN));
+        player.level().playSound(
+            null, player.blockPosition(), SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT,
+            SoundSource.BLOCKS, 0.8f, 1.0f);
+    }
 
-            if (data.getLevel(Skill.FLETCHING) < requiredLevel) {
-                player.sendSystemMessage(Component.literal(
-                    "You need Fletching level " + requiredLevel + " to make a " + bowType + ".")
-                    .withStyle(ChatFormatting.RED));
-                return;
-            }
-
-            // Check for required items in inventory
-            Item logStack = item(logItem);
-            Item stringStack = item(stringItem);
-        
-            if (!player.getInventory().contains(logStack) || !player.getInventory().contains(stringStack)) {
-                player.sendSystemMessage(Component.literal(
-                    "You need " + logItem.replace("_", " ") + " and " + stringItem.replace("_", " ") + " to make a " + bowType + ".")
-                    .withStyle(ChatFormatting.RED));
-                return;
-            }
-
-            // Consume items
-            player.getInventory().removeItem(logStack, 1);
-            player.getInventory().removeItem(stringStack, 1);
-
-            // Give crafted bow
-            Item craftedBow = item(bowType);
-            ItemStack crafted = new ItemStack(craftedBow, 1);
-            if (!player.getInventory().add(crafted)) {
-                player.level().addFreshEntity(new ItemEntity(
-                    player.level(), player.getX(), player.getY() + 0.5, player.getZ(), crafted));
-            }
-
-            // Award XP
-            onBowCrafted(player, 1);
-        
-            player.sendSystemMessage(Component.literal(
-                "You craft a " + crafted.getHoverName().getString() + " (+8 Fletching XP).")
-                .withStyle(ChatFormatting.GREEN));
-            player.level().playSound(null, player.blockPosition(), SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, SoundSource.BLOCKS, 0.8f, 1.0f);
+    static FletchingResult craftFletching(
+        Inventory inventory,
+        PlayerSkillsData data,
+        String outputId,
+        FletchingRecipes.Category category
+    ) {
+        FletchingRecipes.Recipe recipe = FletchingRecipes.find(outputId).orElse(null);
+        if (recipe == null) {
+            return new FletchingResult(FletchingFailure.UNKNOWN_RECIPE, null, null, ItemStack.EMPTY);
+        }
+        if (recipe.category() != category) {
+            return new FletchingResult(FletchingFailure.WRONG_CATEGORY, recipe, null, ItemStack.EMPTY);
+        }
+        if (data.getLevel(Skill.FLETCHING) < recipe.requiredLevel()) {
+            return new FletchingResult(FletchingFailure.LEVEL_TOO_LOW, recipe, null, ItemStack.EMPTY);
         }
 
-        /**
-         * Handle arrow fletching from the fletching table.
-         * argument format: "arrow_type" (e.g., "bronze_arrows", "iron_arrows", "rune_arrows")
-         */
-        public static void fletchArrows(ServerPlayer player, String arrowType) {
-            PlayerSkillsData data = MineScapePlayerAttachment.get(player);
-        
-            // Map of arrow types to required shafts, feathers, and fletching level
-                    var arrowRequirements = new java.util.HashMap<String, Object[]>();
-                    arrowRequirements.put("bronze_arrows", new Object[]{"arrow_shafts", "feathers", 1});
-                    arrowRequirements.put("iron_arrows", new Object[]{"arrow_shafts", "feathers", 15});
-                    arrowRequirements.put("steel_arrows", new Object[]{"arrow_shafts", "feathers", 30});
-                    arrowRequirements.put("mithril_arrows", new Object[]{"arrow_shafts", "feathers", 45});
-                    arrowRequirements.put("adamant_arrows", new Object[]{"arrow_shafts", "feathers", 60});
-                    arrowRequirements.put("rune_arrows", new Object[]{"arrow_shafts", "feathers", 75});
-
-            Object[] req = arrowRequirements.get(arrowType);
-            if (req == null) {
-                player.sendSystemMessage(Component.literal("Unknown arrow type: " + arrowType).withStyle(ChatFormatting.RED));
-                return;
-            }
-
-            String shaftItem = (String) req[0];
-            String featherItem = (String) req[1];
-            int requiredLevel = (int) req[2];
-
-            if (data.getLevel(Skill.FLETCHING) < requiredLevel) {
-                player.sendSystemMessage(Component.literal(
-                    "You need Fletching level " + requiredLevel + " to make " + arrowType + ".")
-                    .withStyle(ChatFormatting.RED));
-                return;
-            }
-
-            // Check for required items in inventory (15 shafts + 15 feathers = 15 arrows)
-            Item shaftStack = item(shaftItem);
-            Item featherStack = item(featherItem);
-        
-            if (!player.getInventory().contains(shaftStack, 15) || !player.getInventory().contains(featherStack, 15)) {
-                player.sendSystemMessage(Component.literal(
-                    "You need 15 " + shaftItem.replace("_", " ") + " and 15 " + featherItem.replace("_", " ") + " to make " + arrowType + ".")
-                    .withStyle(ChatFormatting.RED));
-                return;
-            }
-
-            // Consume items
-            player.getInventory().removeItem(shaftStack, 15);
-            player.getInventory().removeItem(featherStack, 15);
-
-            // Give crafted arrows (15 arrows per batch)
-            Item craftedArrows = item(arrowType);
-            ItemStack crafted = new ItemStack(craftedArrows, 15);
-            if (!player.getInventory().add(crafted)) {
-                player.level().addFreshEntity(new ItemEntity(
-                    player.level(), player.getX(), player.getY() + 0.5, player.getZ(), crafted));
-            }
-
-            // Award XP (4 XP per arrow = 60 XP per batch of 15)
-            onArrowCrafted(player, 15);
-        
-            player.sendSystemMessage(Component.literal(
-                "You craft 15x " + crafted.getHoverName().getString() + " (+60 Fletching XP).")
-                .withStyle(ChatFormatting.GREEN));
-            player.level().playSound(null, player.blockPosition(), SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, SoundSource.BLOCKS, 0.8f, 1.0f);
+        Item firstInput = item(recipe.firstInputId());
+        Item secondInput = item(recipe.secondInputId());
+        if (countItem(inventory, firstInput) < recipe.firstInputCount()
+            || countItem(inventory, secondInput) < recipe.secondInputCount()) {
+            return new FletchingResult(FletchingFailure.MISSING_MATERIALS, recipe, null, ItemStack.EMPTY);
         }
 
-        /**
-         * Called when using a bow item (right-click) - opens fletching table if on one, otherwise no-op
-         */
-        public static void useBow(ServerPlayer player, InteractionHand hand, String bowType, int requiredFletchingLevel) {
-            // Just a placeholder for potential bow usage mechanics
-            // For now, opening the fletching table is handled by the block interaction
-        }
+        removeItem(inventory, firstInput, recipe.firstInputCount());
+        removeItem(inventory, secondInput, recipe.secondInputCount());
+        ItemStack output = new ItemStack(item(recipe.outputId()), recipe.outputCount());
+        ItemStack remainder = inventory.add(output) ? ItemStack.EMPTY : output;
+        PlayerSkillsData.LevelUpResult xpResult = data.addXp(Skill.FLETCHING, recipe.xpReward());
+        return new FletchingResult(FletchingFailure.NONE, recipe, xpResult, remainder);
+    }
 
-        /**
-         * Called when using an arrow item (right-click) - placeholder
-         */
-        public static void useArrow(ServerPlayer player, InteractionHand hand, String arrowType, int requiredFletchingLevel) {
-            // Placeholder for arrow usage
+    public static boolean canUseBow(ServerPlayer player, int requiredFletchingLevel) {
+        int fletchingLevel = MineScapePlayerAttachment.get(player).getLevel(Skill.FLETCHING);
+        if (fletchingLevel >= requiredFletchingLevel) {
+            return true;
         }
+        player.sendSystemMessage(Component.literal(
+            "You need Fletching level " + requiredFletchingLevel + " to use this bow.")
+            .withStyle(ChatFormatting.RED));
+        return false;
+    }
+
+    public static void awardRangedHitXp(DamageSource source) {
+        if (!(source.getEntity() instanceof ServerPlayer player)
+            || !(source.getDirectEntity() instanceof AbstractArrow arrow)
+            || !RangedCombatRules.isMineScapeBow(
+                BuiltInRegistries.ITEM.getKey(arrow.getWeaponItem().getItem()).toString())) {
+            return;
+        }
+        MineScapePlayerAttachment.awardXp(player, Skill.RANGED, 4);
+        MineScapePlayerAttachment.awardXp(player, Skill.HITPOINTS, 2);
+    }
 
     public static Item item(String path) {
         return BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(Constants.MOD_ID, path));

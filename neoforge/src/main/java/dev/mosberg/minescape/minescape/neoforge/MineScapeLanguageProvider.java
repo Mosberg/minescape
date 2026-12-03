@@ -26,7 +26,8 @@ public final class MineScapeLanguageProvider extends LanguageProvider {
         String[] parts = snakeCase.split("_");
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < parts.length; i++) {
-            if (i > 0) sb.append(' ');
+            if (i > 0)
+                sb.append(' ');
             String p = parts[i];
             if (!p.isEmpty()) {
                 sb.append(Character.toUpperCase(p.charAt(0))).append(p.substring(1));

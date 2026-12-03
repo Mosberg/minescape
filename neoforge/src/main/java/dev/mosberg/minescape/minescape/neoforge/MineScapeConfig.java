@@ -10,11 +10,12 @@ public final class MineScapeConfig {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         builder.push("content");
         LAMP_LIGHT_LEVEL = builder
-            .comment("Light level emitted by the crystal lamp (0-15).")
-            .defineInRange("lampLightLevel", 12, 0, 15);
+                .comment("Light level emitted by the crystal lamp (0-15).")
+                .defineInRange("lampLightLevel", 12, 0, 15);
         builder.pop();
         SPEC = builder.build();
     }
 
-    private MineScapeConfig() {}
+    private MineScapeConfig() {
+    }
 }

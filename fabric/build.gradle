@@ -25,6 +25,13 @@ loom {
         server {
             runDir "run/server"
         }
+        gametest {
+            inherit server
+            name "MineScape GameTests"
+            vmArg "-Dfabric-api.gametest"
+            vmArg "-Dfabric-api.gametest.report-file=${project.buildDir}/gametest.xml"
+            runDir "run/gametest"
+        }
     }
 
     fabricApi {

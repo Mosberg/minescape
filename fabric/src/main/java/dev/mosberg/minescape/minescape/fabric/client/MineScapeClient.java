@@ -56,22 +56,57 @@ public final class MineScapeClient implements ClientModInitializer {
                 PlayerSkillsData data = MineScapeClientState.skills();
                 int x = 8;
                 int y = 8;
-                graphics.fill(x, y, x + 154, y + 48, 0x9918130D);
-                graphics.text(mc.font, "MineScape  Cmb " + data.getCombatLevel() + "  Tot " + data.getTotalLevel(),
-                    x + 6, y + 5, 0xFFFFD166);
-                graphics.text(mc.font, "GP: " + data.getCoins() + "   Pray: "
-                    + data.getPrayerPoints() + "/" + data.getMaxPrayerPoints(), x + 6, y + 17, 0xFFE6E6FA);
+                int screenWidth = mc.getWindow().getGuiScaledWidth();
+                int screenHeight = mc.getWindow().getGuiScaledHeight();
+                int panelWidth = Math.max(0, Math.min(154, screenWidth - 16));
+                int textWidth = Math.max(0, panelWidth - 12);
+                graphics.fill(x, y, x + panelWidth, y + 48, MineScapeUiStyle.PANEL);
+                MineScapeUiStyle.drawText(
+                    graphics,
+                    mc.font,
+                    MineScapeUiStyle.fitText(
+                        mc.font, "MineScape  Cmb " + data.getCombatLevel() + "  Tot " + data.getTotalLevel(), textWidth),
+                    x + 6,
+                    y + 5,
+                    MineScapeUiStyle.LABEL
+                );
+                MineScapeUiStyle.drawText(
+                    graphics,
+                    mc.font,
+                    MineScapeUiStyle.fitText(
+                        mc.font,
+                        "GP: " + data.getCoins() + "   Pray: "
+                            + data.getPrayerPoints() + "/" + data.getMaxPrayerPoints(),
+                        textWidth),
+                    x + 6,
+                    y + 17,
+                    MineScapeUiStyle.VALUE
+                );
                 PrayerType prayer = data.getActivePrayer();
                 String prayerLine = prayer == PrayerType.NONE ? "[K] Skills & Magic" : "Prayer: " + prayer.displayName();
-                graphics.text(mc.font, prayerLine, x + 6, y + 29,
-                    prayer == PrayerType.NONE ? 0xFFAFAFAF : 0xFF66E0FF);
+                MineScapeUiStyle.drawText(
+                    graphics,
+                    mc.font,
+                    MineScapeUiStyle.fitText(mc.font, prayerLine, textWidth),
+                    x + 6,
+                    y + 29,
+                    prayer == PrayerType.NONE ? MineScapeUiStyle.COUNT : MineScapeUiStyle.LABEL
+                );
 
                 List<MineScapeClientState.XpDrop> drops = MineScapeClientState.activeXpDrops();
                 int dropY = y + 54;
-                for (MineScapeClientState.XpDrop drop : drops) {
+                int maxDrops = Math.max(0, (screenHeight - dropY - 4) / 11);
+                for (MineScapeClientState.XpDrop drop : drops.subList(0, Math.min(drops.size(), maxDrops))) {
                     String text = "+" + drop.xpGained + " " + drop.skill.shortName() + " XP"
                         + (drop.leveledUp ? " (LVL " + drop.newLevel + "!)" : "");
-                    graphics.text(mc.font, text, x + 6, dropY, drop.leveledUp ? 0xFFFFD700 : drop.skill.color());
+                    MineScapeUiStyle.drawText(
+                        graphics,
+                        mc.font,
+                        MineScapeUiStyle.fitText(mc.font, text, textWidth),
+                        x + 6,
+                        dropY,
+                        drop.leveledUp ? MineScapeUiStyle.SUCCESS : MineScapeUiStyle.VALUE
+                    );
                     dropY += 11;
                 }
             });

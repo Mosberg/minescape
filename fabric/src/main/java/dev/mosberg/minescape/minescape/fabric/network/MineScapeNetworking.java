@@ -83,7 +83,7 @@ public final class MineScapeNetworking {
         public static final @NonNull Type<OpenFletchingTablePayload> TYPE =
             new Type<>(Identifier.fromNamespaceAndPath(Constants.MOD_ID, "open_fletching_table"));
         public static final @NonNull StreamCodec<RegistryFriendlyByteBuf, OpenFletchingTablePayload> CODEC =
-            Objects.requireNonNull(StreamCodec.unit(OpenFletchingTablePayload::new));
+            Objects.requireNonNull(StreamCodec.unit(new OpenFletchingTablePayload()));
 
         @Override
         public @NonNull Type<? extends CustomPacketPayload> type() {

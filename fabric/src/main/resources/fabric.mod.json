@@ -7,11 +7,12 @@
   "authors": ["${mod_author}"],
   "license": "${mod_license}",
   "environment": "*",
-  "classTweaker": "minescape.classTweaker",
+  "mixins": ["minescape.mixins.json"],
   "entrypoints": {
     "main": ["dev.mosberg.minescape.minescape.fabric.MineScapeFabric"],
     "client": ["dev.mosberg.minescape.minescape.fabric.client.MineScapeClient"],
-    "fabric-datagen": ["dev.mosberg.minescape.minescape.fabric.datagen.MineScapeDataGenerator"]
+    "fabric-datagen": ["dev.mosberg.minescape.minescape.fabric.datagen.MineScapeDataGenerator"],
+    "fabric-gametest": ["dev.mosberg.minescape.minescape.fabric.MineScapeFabricGameTests"]
   },
   "depends": {
     "fabricloader": ">=${fabric_loader_version}",

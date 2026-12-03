@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minescape:bronze_arrows",
+    "minescape:iron_arrows",
+    "minescape:steel_arrows",
+    "minescape:mithril_arrows",
+    "minescape:adamant_arrows",
+    "minescape:rune_arrows"
+  ]
+}

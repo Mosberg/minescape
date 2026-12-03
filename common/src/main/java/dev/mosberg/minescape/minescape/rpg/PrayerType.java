@@ -9,7 +9,7 @@ public enum PrayerType {
     BURST_OF_STRENGTH("burst_of_strength", "Burst of Strength", 4, 1, "Increases melee damage by 5%"),
     CLARITY_OF_THOUGHT("clarity_of_thought", "Clarity of Thought", 7, 1, "Increases melee accuracy by 5%"),
     SUPERHUMAN_STRENGTH("superhuman_strength", "Superhuman Strength", 13, 2, "Increases melee damage by 10%"),
-    PROTECT_FROM_MELEE("protect_from_melee", "Protect from Melee", 43, 4, "Blocks 50% of incoming melee damage");
+    PROTECT_FROM_MELEE("protect_from_melee", "Protect from Melee", 43, 4, "Blocks mob melee hits and reduces PvP melee damage");
 
     private final String id;
     private final String displayName;

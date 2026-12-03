@@ -26,6 +26,7 @@ public final class MineScapeSkillsScreen extends Screen {
     }
 
     private Tab activeTab = Tab.SKILLS;
+    private int scrollOffset;
 
     public MineScapeSkillsScreen() {
         super(Component.literal("MineScape Journal"));
@@ -35,106 +36,223 @@ public final class MineScapeSkillsScreen extends Screen {
     protected void init() {
         clearWidgets();
         int centerX = this.width / 2;
-        int topY = 24;
+        int panelWidth = MineScapeUiStyle.panelWidth(this.width);
+        boolean compactLayout = this.height < 180;
+        int columns = panelWidth >= 330 ? 4 : 2;
+        int tabRows = (4 + columns - 1) / columns;
+        int tabGap = 4;
+        int tabWidth = Math.max(36, (panelWidth - 16 - tabGap * (columns - 1)) / columns);
+        int tabLeft = centerX - (tabWidth * columns + tabGap * (columns - 1)) / 2;
+        int tabTop = compactLayout ? 4 : 18;
+        int tabHeight = compactLayout ? 16 : 20;
+        int tabRowGap = compactLayout ? 18 : 22;
+        Tab[] tabs = Tab.values();
+        String[] tabLabels = {"Skills", "Prayers", "Magic", "Shop"};
+        for (int i = 0; i < tabs.length; i++) {
+            int index = i;
+            addRenderableWidget(Button.builder(Component.literal(tabLabels[i]), b -> switchTab(tabs[index]))
+                .bounds(tabLeft + i % columns * (tabWidth + tabGap),
+                    tabTop + i / columns * tabRowGap, tabWidth, tabHeight)
+                .build());
+        }
 
-        addRenderableWidget(Button.builder(Component.literal("Skills"), b -> switchTab(Tab.SKILLS))
-            .bounds(centerX - 160, topY, 76, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Prayers"), b -> switchTab(Tab.PRAYER))
-            .bounds(centerX - 78, topY, 76, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Magic"), b -> switchTab(Tab.MAGIC))
-            .bounds(centerX + 4, topY, 76, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Shop"), b -> switchTab(Tab.SHOP))
-            .bounds(centerX + 86, topY, 76, 20).build());
+        int headerY = tabTop + tabRows * tabRowGap + (compactLayout ? 2 : 4);
+        int bodyY = headerY + (compactLayout ? 12 : 14);
+        int bodyBottom = this.height - (compactLayout ? 36 : 48);
+        int contentHeight = Math.max(20, bodyBottom - bodyY);
+        int itemColumns = activeTab == Tab.SKILLS && panelWidth >= 330
+            || activeTab == Tab.SHOP && panelWidth >= 340 ? 2 : 1;
+        int rowGap = switch (activeTab) {
+            case SKILLS -> 34;
+            case PRAYER, SHOP -> 24;
+            case MAGIC -> 26;
+        };
+        int rowHeight = activeTab == Tab.SKILLS ? 28 : 20;
+        int itemCount = switch (activeTab) {
+            case SKILLS -> Skill.values().length;
+            case PRAYER -> PrayerType.values().length;
+            case MAGIC -> SpellType.values().length;
+            case SHOP -> MineScapeEconomy.shopOffers().size();
+        };
+        int rowCount = (itemCount + itemColumns - 1) / itemColumns;
+        int visibleRows = Math.max(1, (contentHeight - rowHeight) / rowGap + 1);
+        scrollOffset = Math.min(scrollOffset, Math.max(0, rowCount - visibleRows));
+        int endRow = Math.min(rowCount, scrollOffset + visibleRows);
+        int contentLeft = centerX - panelWidth / 2 + 8;
+        int contentWidth = Math.max(1, panelWidth - 16);
+        int cellGap = 4;
+        int cellWidth = Math.max(1, (contentWidth - cellGap * (itemColumns - 1)) / itemColumns);
 
-        int bodyY = topY + 34;
         if (activeTab == Tab.PRAYER) {
-            int row = 0;
-            for (PrayerType prayer : PrayerType.values()) {
+            PrayerType[] prayers = PrayerType.values();
+            for (int i = scrollOffset; i < endRow; i++) {
+                PrayerType prayer = prayers[i];
                 String label = prayer.displayName() + " (Lvl " + prayer.requiredLevel() + ")";
                 addRenderableWidget(Button.builder(Component.literal(label), b ->
                     ClientPlayNetworking.send(new MineScapeNetworking.ActionRequestPayload("prayer", prayer.id())))
-                    .bounds(centerX - 130, bodyY + row * 24, 260, 20).build());
-                row++;
+                    .bounds(contentLeft, bodyY + (i - scrollOffset) * rowGap, contentWidth, 20).build());
             }
         } else if (activeTab == Tab.MAGIC) {
-            int row = 0;
-            for (SpellType spell : SpellType.values()) {
+            SpellType[] spells = SpellType.values();
+            for (int i = scrollOffset; i < endRow; i++) {
+                SpellType spell = spells[i];
                 String label = spell.displayName() + " (Lvl " + spell.requiredLevel() + ")";
                 addRenderableWidget(Button.builder(Component.literal(label), b -> {
                     ClientPlayNetworking.send(new MineScapeNetworking.ActionRequestPayload("spell", spell.id()));
                     if (spell == SpellType.HOME_TELEPORT) {
                         onClose();
                     }
-                }).bounds(centerX - 130, bodyY + row * 26, 260, 20).build());
-                row++;
+                }).bounds(contentLeft, bodyY + (i - scrollOffset) * rowGap, contentWidth, 20).build());
             }
         } else if (activeTab == Tab.SHOP) {
-            int row = 0;
+            int i = 0;
             for (MineScapeEconomy.ShopOffer offer : MineScapeEconomy.shopOffers().values()) {
-                if (row >= 8) {
-                    break;
+                int row = i / itemColumns;
+                if (row >= scrollOffset && row < endRow) {
+                    int col = i % itemColumns;
+                    String label = offer.displayName() + " (" + offer.priceGp() + " gp)";
+                    addRenderableWidget(Button.builder(Component.literal(label), b ->
+                        ClientPlayNetworking.send(
+                            new MineScapeNetworking.ActionRequestPayload("buy", offer.itemId())))
+                        .bounds(contentLeft + col * (cellWidth + cellGap),
+                            bodyY + (row - scrollOffset) * rowGap, cellWidth, 20).build());
                 }
-                int col = row % 2;
-                int line = row / 2;
-                String label = offer.displayName() + " (" + offer.priceGp() + " gp)";
-                addRenderableWidget(Button.builder(Component.literal(label), b ->
-                    ClientPlayNetworking.send(new MineScapeNetworking.ActionRequestPayload("buy", offer.itemId())))
-                    .bounds(centerX - 175 + col * 180, bodyY + 18 + line * 24, 170, 20).build());
-                row++;
+                i++;
             }
         }
 
         addRenderableWidget(Button.builder(Component.literal("Close"), b -> onClose())
-            .bounds(centerX - 40, this.height - 30, 80, 20).build());
+            .bounds(centerX - 40, this.height - (compactLayout ? 24 : 30), 80, 20).build());
     }
 
     private void switchTab(Tab tab) {
         this.activeTab = tab;
+        this.scrollOffset = 0;
         init();
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
+        int nextOffset = Math.max(0, Math.min(maxScrollOffset(), scrollOffset + (deltaY < 0 ? 1 : -1)));
+        if (nextOffset != scrollOffset) {
+            scrollOffset = nextOffset;
+            init();
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, deltaX, deltaY);
+    }
+
+    private int maxScrollOffset() {
+        int panelWidth = MineScapeUiStyle.panelWidth(this.width);
+        int itemColumns = activeTab == Tab.SKILLS && panelWidth >= 330
+            || activeTab == Tab.SHOP && panelWidth >= 340 ? 2 : 1;
+        int rowGap = switch (activeTab) {
+            case SKILLS -> 34;
+            case PRAYER, SHOP -> 24;
+            case MAGIC -> 26;
+        };
+        int rowHeight = activeTab == Tab.SKILLS ? 28 : 20;
+        int itemCount = switch (activeTab) {
+            case SKILLS -> Skill.values().length;
+            case PRAYER -> PrayerType.values().length;
+            case MAGIC -> SpellType.values().length;
+            case SHOP -> MineScapeEconomy.shopOffers().size();
+        };
+        int rowCount = (itemCount + itemColumns - 1) / itemColumns;
+        boolean compactLayout = this.height < 180;
+        int tabRows = panelWidth >= 330 ? 1 : 2;
+        int tabTop = compactLayout ? 4 : 18;
+        int tabRowGap = compactLayout ? 18 : 22;
+        int bodyY = tabTop + tabRows * tabRowGap + (compactLayout ? 14 : 18);
+        int contentHeight = Math.max(20, this.height - (compactLayout ? 36 : 48) - bodyY);
+        int visibleRows = Math.max(1, (contentHeight - rowHeight) / rowGap + 1);
+        return Math.max(0, rowCount - visibleRows);
     }
 
     @Override
     public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int centerX = this.width / 2;
-        graphics.fill(centerX - 185, 16, centerX + 185, this.height - 12, 0xCC1B1610);
-        graphics.fill(centerX - 183, 18, centerX + 183, this.height - 14, 0xCC2C2318);
+        int panelWidth = MineScapeUiStyle.panelWidth(this.width);
+        int panelLeft = MineScapeUiStyle.panelLeft(this.width);
+        boolean compactLayout = this.height < 180;
+        int panelTop = compactLayout ? 2 : 16;
+        int panelBottom = this.height - (compactLayout ? 2 : 12);
+        graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelBottom, MineScapeUiStyle.PANEL);
+        graphics.fill(panelLeft + 2, panelTop + 2, panelLeft + panelWidth - 2, panelBottom - 2,
+            MineScapeUiStyle.PANEL_INNER);
 
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         PlayerSkillsData data = MineScapeClientState.skills();
-        String header = "Combat: " + data.getCombatLevel()
-            + "   |   Total: " + data.getTotalLevel()
-            + "   |   GP: " + data.getCoins()
-            + "   |   Prayer: " + data.getPrayerPoints() + "/" + data.getMaxPrayerPoints();
-        graphics.centeredText(this.font, header, centerX, 50, 0xFFFFD166);
+        String header = "Cmb " + data.getCombatLevel()
+            + "  Total " + data.getTotalLevel()
+            + "  GP " + data.getCoins()
+            + (panelWidth >= 300 ? "  P " + data.getPrayerPoints() + "/" + data.getMaxPrayerPoints() : "");
+        int tabRows = panelWidth >= 330 ? 1 : 2;
+        int tabTop = compactLayout ? 4 : 18;
+        int tabRowGap = compactLayout ? 18 : 22;
+        int headerY = tabTop + tabRows * tabRowGap + (compactLayout ? 2 : 4);
+        int bodyY = headerY + (compactLayout ? 12 : 14);
+        int bodyBottom = this.height - (compactLayout ? 36 : 48);
+        MineScapeUiStyle.drawCenteredText(
+            graphics, this.font, header, centerX, headerY, MineScapeUiStyle.LABEL);
 
         if (activeTab == Tab.SKILLS) {
             Skill[] skills = Skill.values();
-            int startY = 72;
+            int columns = panelWidth >= 330 ? 2 : 1;
+            int cellGap = 4;
+            int contentWidth = panelWidth - 16;
+            int cellWidth = (contentWidth - cellGap * (columns - 1)) / columns;
+            int rowGap = 34;
+            int visibleRows = Math.max(1, (Math.max(28, bodyBottom - bodyY) - 28) / rowGap + 1);
+            int totalRows = (skills.length + columns - 1) / columns;
+            int firstRow = Math.min(scrollOffset, Math.max(0, totalRows - visibleRows));
+            int endRow = Math.min(totalRows, firstRow + visibleRows);
             for (int i = 0; i < skills.length; i++) {
                 Skill skill = skills[i];
-                int col = i % 2;
-                int row = i / 2;
-                int x = centerX - 170 + col * 174;
-                int y = startY + row * 34;
+                int col = i % columns;
+                int row = i / columns;
+                if (row < firstRow || row >= endRow) {
+                    continue;
+                }
+                int x = centerX - panelWidth / 2 + 8 + col * (cellWidth + cellGap);
+                int y = bodyY + (row - firstRow) * rowGap;
 
-                graphics.fill(x, y, x + 166, y + 28, 0xCC1E1913);
+                graphics.fill(x, y, x + cellWidth, y + 28, 0xCC1E1913);
                 int lvl = data.getLevel(skill);
                 int xp = data.getXp(skill);
                 float progress = XpTable.progressToNextLevel(xp);
 
-                graphics.text(this.font, skill.displayName(), x + 6, y + 4, skill.color());
-                graphics.text(this.font, lvl + "/99", x + 130, y + 4, 0xFFFFE082);
-                graphics.text(this.font, String.format("XP: %,d", xp), x + 6, y + 15, 0xFFCCCCCC);
+                MineScapeUiStyle.drawText(
+                    graphics, this.font, skill.displayName(), x + 6, y + 4, MineScapeUiStyle.LABEL);
+                MineScapeUiStyle.drawText(
+                    graphics, this.font, lvl + "/99", x + cellWidth - 34, y + 4, MineScapeUiStyle.VALUE);
+                MineScapeUiStyle.drawText(
+                    graphics, this.font, "XP:", x + 6, y + 15, MineScapeUiStyle.LABEL);
+                MineScapeUiStyle.drawText(
+                    graphics, this.font, String.format("%,d", xp), x + 26, y + 15, MineScapeUiStyle.VALUE);
 
-                graphics.fill(x + 4, y + 25, x + 162, y + 27, 0xFF3A3228);
-                int barW = Math.round(158 * progress);
+                graphics.fill(x + 4, y + 25, x + cellWidth - 4, y + 27, MineScapeUiStyle.PROGRESS_TRACK);
+                int barW = Math.round((cellWidth - 8) * progress);
                 if (barW > 0) {
-                    graphics.fill(x + 4, y + 25, x + 4 + barW, y + 27, skill.color());
+                    graphics.fill(x + 4, y + 25, x + 4 + barW, y + 27, MineScapeUiStyle.SUCCESS);
                 }
             }
         } else if (activeTab == Tab.SHOP) {
-            graphics.centeredText(this.font, "General Store (Use /minescape shop for full list)", centerX, 64, 0xFFE6C27A);
+            MineScapeUiStyle.drawCenteredText(
+                graphics,
+                this.font,
+                "General Store",
+                centerX,
+                bodyY - 12,
+                MineScapeUiStyle.LABEL
+            );
+        }
+
+        if (maxScrollOffset() > 0) {
+            MineScapeUiStyle.drawCenteredText(
+                graphics, this.font, "Scroll to see more", centerX,
+                bodyBottom + (compactLayout ? 1 : 3), MineScapeUiStyle.COUNT);
         }
     }
 

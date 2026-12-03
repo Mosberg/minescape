@@ -235,34 +235,19 @@ public final class MineScapeContent implements IContentRegistrar {
     public void registerBow(String name, int maxStackSize, int requiredFletchingLevel) {
         Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID, Objects.requireNonNull(name));
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);
-        register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key).stacksTo(maxStackSize)) {
-            @Override
-            public @NonNull InteractionResult use(
-                @NonNull Level level, @NonNull Player player, @NonNull InteractionHand hand
-            ) {
-                if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-                    MineScapeGameplay.useBow(serverPlayer, hand, name, requiredFletchingLevel);
-                }
-                return InteractionResult.SUCCESS;
-            }
-        });
+        register(BuiltInRegistries.ITEM, key, new MineScapeBowItem(
+            new Item.Properties().setId(key).stacksTo(maxStackSize).durability(384),
+            requiredFletchingLevel
+        ));
     }
 
     @Override
     public void registerArrow(String name, int maxStackSize, int requiredFletchingLevel) {
         Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID, Objects.requireNonNull(name));
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);
-        register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key).stacksTo(maxStackSize)) {
-            @Override
-            public @NonNull InteractionResult use(
-                @NonNull Level level, @NonNull Player player, @NonNull InteractionHand hand
-            ) {
-                if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-                    MineScapeGameplay.useArrow(serverPlayer, hand, name, requiredFletchingLevel);
-                }
-                return InteractionResult.SUCCESS;
-            }
-        });
+        register(BuiltInRegistries.ITEM, key, new MineScapeArrowItem(
+            new Item.Properties().setId(key).stacksTo(maxStackSize)
+        ));
     }
 
     public static void registerCreativeTab() {

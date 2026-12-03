@@ -1,22 +1,56 @@
-# **Old School RuneScape and RuneScape 3 Comprehensive Reference and Design Architecture**
+# **Old School RuneScape and RuneScape 3 Reference and Design Notes**
 
-This design and reference document provides a consolidated technical, mathematical, and content breakdown of Old School RuneScape (OSRS) and RuneScape 3 (RS3) as of late November 2026, spanning account architecture, monetization, progression systems, combat formulas, economy rules, endgame encounters, feature comparisons, dependency graphs, a structured JSON knowledge base, and a normalized SQL database schema1. Both games operate as parallel MMORPGs under Jagex that share a common lore lineage, unified Jagex Account authentication, and cross-game membership entitlements, while diverging fundamentally in simulation design, skill ceilings, combat execution, and monetization integrity1.  
-As of November 2026, OSRS functions as a community-polled sandbox anchored by its 24th skill, Sailing (launched November 19, 2025), its fourth raid, The Fractured Archive (launched October 20, 2026), and permanent one-life Hardcore Worlds (launched November 4, 2026\)4. Over the 2024–2026 cycle, RS3 shifted toward progression normalization—extending legacy skills to level 110, launching Group Ironman (October 28, 2024), modernizing combat damage and critical-strike calculations (2024 and 2026), and permanently removing Treasure Hunter microtransactions on January 19, 2026 following a 124,985-vote community poll1.  
-Because the verified source material concentrates on core mechanics, mathematical combat and Grand Exchange models, account infrastructure, and major 2024–2026 expansions, coverage across the requested domains is uneven. Complete legacy inventories—including full training tables for the 23 pre-Sailing OSRS skills and non-110/120 RS3 skills, exhaustive pre-2024 quest, minigame, equipment, and world-geography catalogs, Player-Owned Content mechanics, granular graphics/audio/HUD settings trees, and proprietary server networking, pathfinding, and NPC spawn implementations—are not documented in the available sources and are explicitly identified as evidence gaps rather than extrapolated.
+This is a broad, time-sensitive reference draft, not an exhaustive or fully
+verified encyclopedia. It includes a mixture of official Jagex sources,
+community-maintained mechanics references, third-party guides, forum posts,
+and individual player data. A citation's presence does not mean that claim was
+independently verified. Treat prices, release dates, game rules, and live
+statistics as snapshots that need rechecking before reuse.
 
-## **Domain Coverage and Evidence Audit**
+The original scope requested full inventories of both games. This document does
+not meet that scope: full training tables, legacy quest and item catalogs,
+complete world/minigame coverage, detailed client settings, and proprietary
+server internals remain evidence gaps. Unknowns should remain unknown rather
+than being inferred.
 
-To prevent silent omissions across the full scope of requested systems, the table below maps each target domain to its verified coverage status and known data gaps as of November 2026\.
+## **Coverage and Evidence Limits**
 
-| System Domain | Verified Documentation Scope | Unverified / Missing Evidence Gaps |
+The table below summarizes what the draft discusses; it does not certify every
+listed claim. Many 2026 claims rely on secondary sources and have not been
+confirmed against official records.
+
+| System Domain | Topics Discussed | Known Evidence Gaps |
 | :---- | :---- | :---- |
-| Account, Membership & Social | Jagex Accounts (50 characters), 2026 pricing tiers, Bond pouch/redemption, all OSRS/RS3 modes, Nov 2026 name release, clans & party boards2 | Legacy Friends/Ignore list limits, chat-channel permission flags, and clan citadel/avatar mechanics beyond 110 XP scaling21 |
-| Skills & Experience | Full OSRS/RS3 XP milestones (99, 120, 200M), OSRS Sailing (1–99), RS3 110 extensions (Mining–Thieving) & 120 tiers9 | Full 1–99 training matrices, pet rates, and outfits for the 23 legacy OSRS skills and non-110/120 RS3 skills |
-| Combat & PvP | OSRS 600 ms tick loop, melee/ranged/magic hit and max-hit formulas, PvP protection prayer scaling, Wilderness Escape Crystal & Hardcore PK rules; RS3 2024 rework & 2026 Combat Modernisation3 | Exhaustive RS3 Basic/Threshold/Ultimate/Defensive ability cooldown tables, Revolution++ bars, OSRS Bounty Hunter/PvP world drop tables, and full special-attack weapon catalog |
-| Equipment & Consumables | OSRS TFA uniques, Ascension bolts, Sailing ship parts/cannons; RS3 110 Primal/Eternal Magic weapons & armor, Biting 4/Stalker's Ring28 | Complete database of legacy weapons, armor, jewelry, capes, shields, pocket-slot items, toolbelt items, and degradation/repair costs |
-| Quests, World & Activities | OSRS Sailing quests, Varlamore: Final Dawn, Nov 2026 Quest Month, 2027 roadmap; RS3 Lumbridge restoration, Havenhythe, Amascut, 2024 region reworks8 | Complete catalogs of pre-2024 quests, cities, towns, guilds, dungeons, minigames, and Player-Owned Content (POH, Ports, Miscellania, Fort Forinthry, Ranch Out of Time, POSD) |
-| Economy & PvM | OSRS GE 2% seller tax, 4-hour buy limits, Oct 2026 anti-macro/RWT telemetry, TFA raid mechanics & loot weights; RS3 Amascut & Zamorak5 | RS3 GE tax rate and item-sink mechanisms; complete Slayer monster and legacy boss drop tables |
-| Interfaces, Settings & Technical | OSRS Nov 2026 World Switcher filters, RuneLite plugin capabilities, 600 ms tick, RuneScript, 100-spectator lobby instances; RS3 2026 UI/cosmetic toggle roadmap4 | Native client GPU/draw-distance/audio/camera/accessibility option trees, network packet protocols, BFS/A\* pathfinding internals, and NPC spawn algorithms |
+| Account, Membership & Social | Account modes, a March 2026 membership-price article, and selected social systems | Many account and bond claims are from community sources; current terms and restrictions need official verification |
+| Skills & Experience | XP milestones, Sailing, selected RS3 110/120 claims | Full training, unlock, pet, outfit, and location catalogs are absent; several RS3 claims need primary-source checks |
+| Combat & PvP | OSRS combat formulas and selected RS3 combat changes | Most RS3 ability data and PvP rules are not inventoried; exact feature dates and current behavior require source checks |
+| Equipment & Consumables | Selected newer items and equipment examples | No complete item database or full repair/degradation/effect coverage |
+| Quests, World & Activities | Selected recent expansions, quests, and roadmap items | No complete quest, geography, minigame, or player-owned-content catalog |
+| Economy & PvM | Selected GE tax, raid, and enforcement claims | Several values come from secondary sources; no complete drop tables or RS3 economy comparison |
+| Interfaces, Settings & Technical | Selected UI topics and public-facing tick/combat descriptions | Proprietary engine, networking, pathfinding, and NPC-spawn internals are not documented |
+
+### Verification snapshot
+
+Pages fetched for this audit include the OSRS Wiki's raw melee DPS article
+(community-maintained mechanics reference), Jagex's March 10, 2026 membership
+price article, Jagex's November 19, 2025 Sailing release article, Jagex's
+November 3, 2026 Quest Month article, and Jagex's July 23, 2025 Varlamore
+press release. These provide primary evidence for the specific claims they
+state, not for every neighboring claim in this draft.
+
+The official membership article confirms the published 1-month, 12-month, and
+single-Bond price table for the listed regions. It does not substantiate the
+multi-Bond bundle prices or redemption estimates in the previous version of
+this table; those values are omitted here pending a current official source.
+The cited official Quest Month page confirms that The Fractured Archive was
+live by November 3, 2026, but the draft's precise October 20 release date was
+not verified from an official release page during this check. RS3 2024–2026
+feature claims were not comprehensively rechecked.
+
+For ongoing research, prefer official Jagex updates/support pages for release
+dates, prices, and account rules; use the OSRS Wiki for transparent,
+community-maintained mechanics documentation; label third-party guides,
+Reddit, and player profiles as secondary evidence.
 
 ## **Comprehensive Game Design Documentation**
 
@@ -25,15 +59,23 @@ To prevent silent omissions across the full scope of requested systems, the tabl
 Both OSRS and RS3 authenticate through unified Jagex Accounts, which consolidate up to 50 individual characters under one login managed via the Jagex Launcher or mobile clients2. Subscriptions remain billed per character rather than per Jagex Account, though active membership on any character unlocks members-only content in both OSRS and RS3 simultaneously6. According to a community membership guide, OSRS membership unlocks 9 extra skills, over 170 quests, every raid, and a world map four times larger than free-to-play45; official RS3 marketing states that RS3 membership unlocks over 230 extra quests and 12 additional skills46.  
 On March 10, 2026 (effective April 9, 2026 for existing renewals), Jagex discontinued its 6-month subscription tier and raised 1-month, 12-month (formerly Premier), and Bond prices globally17. Monthly subscriptions established prior to September 27, 2024 retain grandfathered pricing while unbroken (including a 14-day billing-issue grace period), though grandfathered terms were removed from Terms & Conditions, Bonds, and annual plans18. Legacy Premier Monthly Drops and Tokens were retired on March 30, 2026, while 12-month subscribers logging in from November 3, 2025 onward received a permanent one-time unlock of 100 bank spaces, followed by an expanded Cosmetic+ Package in November 202648.
 
-| Offering / Tier | USD | GBP | EUR | AUD | CAD | Duration and Entitlement Notes |
+| Offering / Tier | USD | GBP | EUR | AUD | CAD | Evidence |
 | :---- | :---- | :---- | :---- | :---- | :---- | :---- |
-| 1-Month Membership | \$14.99 | £10.99 | €13.49 | A\$20.99 | C\$18.99 | 30 days (\~\$0.50/day USD)17 |
-| 12-Month Membership | $131.88($10.99/mo) | £95.88 (£7.99/mo) | €119.88 (€9.99/mo) | A![][image1]15.49/mo) | C![][image2]13.99/mo) | 365 days ("12 months for the price of 9"); \+100 permanent bank spaces once17 |
-| 1 Bond (Direct Cash) | \$9.99 | £7.49 | €8.99 | A\$13.99 | C\$12.49 | 14 days (\~\$0.71/day cash; 100-bond pouch cap since Jan 8, 2025\)17 |
-| 3 / 5 / 10 / 20 Bonds | \$29.95 / \$48.99 / \$96.99 / \$192.99 | £21.99 / £35.99 / £70.99 / £140.99 | €26.95 / €43.99 / €86.99 / €172.99 | A![][image3]68.99 / A![][image4]272.99 | C![][image5]60.99 / C![][image6]240.99 | Bulk bundles; 20 Bonds redeem for 365 days (+85 bonus days)17 |
+| 1-Month Membership | $14.99 | £10.99 | €13.49 | A$20.99 | C$18.99 | Official Jagex price article, March 10, 2026 [17] |
+| 12-Month Membership | $131.88 ($10.99/mo) | £95.88 (£7.99/mo) | €119.88 (€9.99/mo) | A$185.88 (A$15.49/mo) | C$167.88 (C$13.99/mo) | Official Jagex price article, March 10, 2026 [17] |
+| 1 Bond (direct cash) | $9.99 | £7.49 | €8.99 | A$13.99 | C$12.49 | Official Jagex price article, March 10, 2026 [17] |
 
-Bonds link real-world payments to in-game gold (GP). Redeeming Bonds in bundles grants escalating bonus days: 1 Bond grants 14 days, 2 grant 29 days (+1 bonus), 3 grant 45 days (+3 bonus), and 20 grant 365 days (+85 bonus)18. Community Bond trackers report OSRS Grand Exchange prices near 12.0M GP in August 2026 (roughly 857k GP/day at 14-day redemption) and 10.6M GP in early November 2026 (758k GP/day for single Bonds, falling to 582k GP/day via a 20-Bond annual redemption)18. Making an untradeable Bond tradeable incurs a coin fee equal to 10% of its guide price (about 1.1M GP in November 2026\)18. However, an update on November 3–4, 2026 added direct Bond-screen sharing across characters on the same Jagex Account without paying the conversion fee4.  
-Social infrastructure spans clans, friends/ignore lists, raid grouping boards, and shared lobbies. In OSRS, Death's Office acts as a cross-world social room where Hardcore Worlds characters can meet main-game friends to join clans or receive Bonds (with direct trading blocked)4, while The Fractured Archive lobby provides a grouping board sortable by leader name, preferred completions, mode, member count, and age, alongside a 100-spectator cap20. On November 5, 2026, Jagex initiated its first inactive character name release in nearly ten years, gated to members with at least 800 total level in OSRS or 900 in RS319.
+The official article says the 6-month package was removed from sale on March 10,
+2026, while existing subscribers were unaffected. Bond redemption durations,
+multi-Bond discounts, pouch limits, conversion fees, and live Grand Exchange
+prices are separate, time-sensitive claims cited to community sources in this
+draft; they have not been independently checked in this audit and should not be
+treated as current official terms.
+
+The draft also describes cross-world social systems, Bond transfers, raid
+grouping-board filters, and spectator limits. Those specific mechanics were not
+validated against current official sources in this audit and should not be
+treated as verified requirements.
 
 ### **Account Modes and Rulesets**
 
@@ -63,17 +105,31 @@ In RS3, functional skill caps split across levels 99, 110, and 120, requiring ap
 
 #### **Old School RuneScape Combat System**
 
-OSRS resolves all actions on a deterministic 600-millisecond (0.6 s) server tick cycle implemented via RuneScript7. Weapon speeds operate in integer tick intervals (for example, 4 ticks \= 2.4 s, 5 ticks \= 3.0 s, 6 ticks \= 3.6 s)26. Defence primarily governs hit probability rather than flat damage reduction; once an accuracy check succeeds, ordinary hits roll across the attacker's full damage range regardless of armor, aside from specific flat-armour effects (such as the Rondache or Bork's 10 flat armour)34.  
-For Melee and Ranged, community-verified technical references model effective level ![][image7], maximum attack roll ![][image8], and target defence roll ![][image9] as follows3:  
-![][image10]  
-![][image11]  
-![][image12]  
-Here ![][image13] is the boosted visible skill level, ![][image14] is the Prayer multiplier, ![][image15] is the hidden combat stance bonus (+3 Attack for Accurate, \+3 Strength for Aggressive, \+1 to both for Controlled, 0 for Defensive; NPCs use a default \+9 stance bonus), ![][image16] is the matching equipment attack bonus (stab, slash, crush, or ranged), ![][image17] is any target multiplier (such as Slayer or demonbane bonuses), ![][image18] is the defender's Defence level, and ![][image19] is the matching equipment or NPC defence bonus3. For player Magic defence, effective defence combines 30% of effective Defence level and 70% of visible Magic level, whereas NPC Magic defence relies solely on the NPC's Magic level and Magic defence bonus3.  
-Hit chance ![][image20] is calculated piecewise from ![][image8] and ![][image9], and Melee/Ranged base maximum hit ![][image21] derives from effective Strength or Ranged level ![][image22] and equipment strength bonus ![][image23]3:  
-![][image24]  
-![][image25]  
-After rounding down the base max hit, modifiers apply sequentially: special attack multipliers (rounded down), PvP protection prayers (multiplied by 0.6 and rounded down), and set or bolt effects—such as Dharok's set multiplying by ![][image26], Verac's adding \+1, or Dragonstone bolts adding ![][image27]3. Magic max hit starts from the spell's base damage (such as 30 for God spells with Charge, \+3 for Bolt spells with Chaos gauntlets, or \+2 per matching Fractured Archive elemental fragment) scaled by Magic damage percentages3. Community DPS calculators typically approximate average hit as ![][image28], giving ![][image29], though technical combat guides note a minor edge case where a successful accuracy roll that rolls 0 damage is converted to 1, whereas a failed accuracy roll produces a 0-damage block26.  
-To illustrate a worked benchmark from a community DPS model26: a build with 80 Attack, 80 Strength, Aggressive stance (![][image30], ![][image31]), prayer multipliers of ![][image32] and ![][image33], \+100 Attack bonus, and \+80 Strength bonus fighting a target with 100 Defence and \+100 Defence bonus yields ![][image34] and ![][image35]. Consequently, ![][image36], ![][image37], and ![][image38]. Because ![][image39], hit chance ![][image40], producing approximately 2.48 DPS on a 4-tick weapon26.
+The OSRS Wiki's melee DPS article provides the following community-maintained
+summary formulas [86]. They describe selected melee calculations, not the
+entire combat engine:
+
+- Effective attack level: `floor((Attack level + boost) * prayer multiplier) + stance bonus + 8`.
+- Maximum attack roll: `effective attack level * (style attack bonus + 64)`.
+- Player defence roll: `effective Defence level * (matching defence bonus + 64)`.
+- NPC defence roll: `(NPC Defence level + 9) * (matching defence bonus + 64)`.
+- Hit chance when attack roll `A > D`: `1 - (D + 2) / (2 * (A + 1))`.
+- Hit chance when `A <= D`: `A / (2 * (D + 1))`.
+- Base melee max hit: `floor(0.5 + effective Strength * (Strength bonus + 64) / 640)`.
+
+The effective level includes the appropriate stance and prayer modifiers; the
+full game also has boosts, target-specific multipliers, special attacks, and
+other effects. A successful damage roll ranges from 0 to max hit, but the
+game converts a successful 0 roll to 1 damage. A missed accuracy roll remains
+0 damage. Therefore, for a uniform damage roll with positive max hit, average
+damage conditional on a successful accuracy roll is
+`maxHit / 2 + 1 / (maxHit + 1)` [86]. The earlier version of this document
+incorrectly described the 0-to-1 conversion as merely a minor approximation;
+the cited mechanics reference explicitly includes it.
+
+The formulas above do not imply that MineScape implements equivalent combat.
+MineScape currently applies only a prototype melee path; see
+[ARCHITECTURE.md](ARCHITECTURE.md) for its limits.
 
 #### **RuneScape 3 Combat System**
 
@@ -81,14 +137,31 @@ RS3 operates an ability-bar system (Evolution of Combat) spanning Melee, Magic, 
 
 ### **Economy, Taxation, Travel, and Enforcement Telemetry**
 
-According to community Grand Exchange guides, OSRS imposes a 2% seller tax deducted upon sale completion, rounded down per individual item and capped at 5,000,000 GP per unit (reached at a 250,000,000 GP unit price)39. Because tax rounds down per unit, items priced at 49 GP or less pay 0 GP tax, while 50 GP incurs 1 GP per unit39. Bonds and select starter items are tax-exempt, direct player-to-player trades bypass the tax, and all Grand Exchange listings enforce 4-hour buy limits39. To break even on a Grand Exchange flip under the 2% fee, sellers require a price of roughly ![][image41] (about ![][image42]), making margins under 3% vulnerable to rounding loss39.  
+According to community Grand Exchange guides, OSRS imposes a 2% seller tax
+deducted upon sale completion, rounded down per individual item and capped at
+5,000,000 GP per unit (reached at a 250,000,000 GP unit price) [39]. These
+specific tax exemptions, buy limits, and rounding details have not been
+independently verified against an official source in this audit. Treat them as
+secondary-source claims and recheck before use.
 World travel blends traditional teleports (Games necklace, Fairy Rings such as AIQ, Guthixian temple teleport scrolls, Archivist's folio, RS3 Lodestones, and OSRS Home Teleport—which redirects to Death's Office on Hardcore Worlds) with ocean navigation via Sailing vessels and Wilderness Escape Crystals (effective up to level 30 Wilderness)4. Official Jagex enforcement telemetry for October 2026 reported 138,702 OSRS macro bans (7.71M year-to-date: 7.26M F2P and 446k P2P), 19,276 RWT bans (178,557 year-to-date), and 3.96 trillion GP in wealth removed during October alone (39.2 trillion GP year-to-date)20. Equivalent RS3 Grand Exchange tax parameters and enforcement figures are not detailed in the corpus.
 
 ### **Endgame PvM, Quests, Geography, and Integrity Reforms**
 
 #### **OSRS The Fractured Archive (Raids 4\) and 2025–2027 Roadmap**
 
-Released on October 20, 2026 beneath the Chasm of Tears (requiring *While Guthix Sleeps*—180 Quest Points, 72 Thieving, 67 Magic, and 66 Agility unboostable—and starting *The Fractured Archive* miniquest), OSRS's fourth raid is a combat-only encounter with no puzzle rooms5. Teams of 1 to 8 players (solo scales as two) clear 5 of 8 bosses per run: Archive Guardian first, one choice from each of three paired doors, and Ocellus last5. All pairings yield equal loot points (700 points per raid; each death subtracts 10% of individual contribution), and defence-draining special attacks count half the removed defence toward contribution as of November 11, 20265.  
+Third-party guide [5] reports that The Fractured Archive launched on October 20,
+2026. A Jagex article published November 3, 2026 confirms that the raid was live
+by that date, but the precise October 20 release date was not confirmed from an
+official launch article during this audit. The following encounter details and
+drop figures are secondary-source claims and have not been independently
+verified.
+
+The raid is described as requiring *While Guthix Sleeps* (180 Quest Points, 72
+Thieving, 67 Magic, and 66 Agility unboostable) and a *The Fractured Archive*
+miniquest. Teams of 1 to 8 players clear 5 of 8 bosses per run: Archive Guardian
+first, one choice from each of three paired doors, and Ocellus last [5]. Other
+claimed details include equal loot points across paths, a 700-point run, and
+contribution changes for deaths and defence-draining attacks [5].
 The Collection Log contains 17 slots, including the Orion pet (1/750 from standard chest), untradeable Archivist's folio and Elemental fragments (+2 base max hit for matching elements), and five tradeable uniques weighted out of 15: Rondache (5/15; 2 flat armour, stores mitigated damage for Shield Bash), Zorya's tome (4/15; 3-tick magic spec weapon), Horn of Bran (3/15; unlocks Zeal prayer, Piety \+5% Attack and Strength), Ascension crossbows (2/15; dual-wield firing Ascension bolts crafted at 86 Fletching from shards and enchanted at 57 Magic), and the Obligator megarare (1/15; 5-tick Lunge AoE / 3-tick Smash crush weapon, recorded between 2.31B and 2.95B GP on early third-party drop trackers)5. On November 18, 2026, Jagex added Practice Mode (phase skipping, unlimited Guthixian root healing 20 HP, no loot/records), reverted a 10% duo HP buff, and adjusted team unique odds from 1/16 to 1/17 for 1–2 players5. An OSRS Wiki estimate cited on November 30, 2026 placed experienced duo runs at 18,921,000 GP/hr and trios at 17,197,000 GP/hr5.  
 Surrounding 2025–2027 OSRS milestones include *Varlamore: The Final Dawn* (July 23, 2025, featuring the Doom of Mokhaiotl)8, Yama (creating endgame utility for the Purging Staff)69, Quest Month (November 2026, introducing *The Graveyard* Master quest \[65 Sailing, 65 Agility, 56 Woodcutting, 54 Fletching, Olaf's Quest sequel, dual-intensity Agility course\], *Rag and Bone Man III*, *A New Leaf*, *The Writing's on the Wall*, *A Shell of a Friend*, *The Birds and the Wasps*, *Mudfoot's Big Adventure*, *A Ruff Situation*, *Ides of Milk*, and a 28-slot wearable bone sack)20, and RuneFest 2026 Summit-polled expansions for 2027: *Menaphos* (Spring 2027, Desert continuation and OSRS's first Skilling Dungeon), *Dungeons of Gielinor* (5+ bosses), *Fairytale III*, *The Chosen Commander*, *Tower of Xophoros* (Autumn 2027), and an exploratory Mining & Smithing rework36.
 
@@ -181,183 +254,118 @@ In RS3, the 2024–2026 level 110 extensions establish a unified crafting triad 
 
 ### **Core System Interaction Loops**
 
-> 1. **OSRS Combat Tick Loop**: Player selects stance, gear, and prayers → Server executes 600 ms tick via RuneScript → Evaluates ![][image43] and ![][image22] → Computes Attack Roll ![][image8] and Defence Roll ![][image9] → Resolves hit chance ![][image20] → Rolls uniform damage ![][image44] (converting 0 to 1 on a successful hit) → Applies special, prayer, and set modifiers → Emits hitsplat and XP drop3.  
-> 2. **Bond-to-Membership Flow**: Player purchases Bond via cash (\$9.99) or GE (\~10.6M–12.0M GP, 0% GE tax) → Stores in 100-slot Bond Pouch → Redeems directly for 14/29/45/365 days across OSRS and RS3, OR sends membership to another character on the same Jagex Account at 0 GP fee (since Nov 3, 2026), OR converts to tradeable for a 10% guide-price coin fee4.  
-> 3. **Hardcore Worlds Death Loop**: Player takes lethal damage → Escape Crystal triggers (clearing poison/burn and teleporting up to level 30 Wilderness) OR character dies → HCGIM unsafe-death check evaluates (99% of activities unsafe) → Gravestone items permanently deleted from economy → World broadcast fires if total-level and daily cap rules allow → Player chooses permanent Character Reset or Transfer to standard worlds4.
+> 1. **OSRS Combat Tick Loop**: Player selects stance, gear, and prayers; the server resolves attack and defence rolls, hit chance, a damage roll (converting a successful 0 roll to 1), modifiers, hitsplat, and XP [86]. This is a high-level description, not a complete server implementation.
+> 2. **Bond terms**: The source set verified the regional single-Bond direct-cash price in Jagex's March 2026 article [17]. Redemption durations, Bond pouch limits, GE prices/tax, cross-character transfers, and conversion fees were not independently checked here; do not treat the draft's prior values as current terms.
+> 3. **Hardcore Worlds**: Death's Office behavior, Escape Crystal effects, unsafe-death percentages, item loss, broadcast rules, and character-reset/transfer rules are outside this audit's verified evidence. Do not treat the draft's prior description as a verified gameplay specification.
 
 ## **Structured JSON Knowledge Base and Relational Database Schema**
 
-The JSON knowledge base below serializes verified structural parameters across both titles as of November 30, 2026\.
+This JSON is a small, machine-readable subset of claims checked during this
+audit. It intentionally omits volatile claims that were not independently
+verified, including multi-Bond terms, detailed raid drops, and RS3 2024-2026
+changes.
 
-JSON  
-{  
-  "metadata": {  
-    "as\_of\_date": "2026-11-30",  
-    "games": \["OSRS", "RS3"\]  
-  },  
-  "account\_system": {  
-    "jagex\_account\_max\_characters": 50,  
-    "membership\_pricing\_usd\_2026\_03": {  
-      "one\_month": 14.99,  
-      "twelve\_month": 131.88,  
-      "one\_bond": 9.99  
-    },  
-    "bond\_redemption\_days": {  
-      "1": 14,  
-      "2": 29,  
-      "3": 45,  
-      "20": 365  
-    },  
-    "bond\_pouch\_capacity": 100  
-  },  
-  "osrs": {  
-    "tick\_ms": 600,  
-    "scripting\_language": "RuneScript",  
-    "total\_skills": 24,  
-    "max\_total\_level": 2376,  
-    "xp\_99": 13034431,  
-    "xp\_200m": 200000000,  
-    "grand\_exchange": {  
-      "seller\_tax\_rate": 0.02,  
-      "max\_tax\_per\_item\_gp": 5000000,  
-      "tax\_free\_unit\_threshold\_gp": 49,  
-      "buy\_limit\_reset\_hours": 4  
-    },  
-    "sailing": {  
-      "release\_date": "2025-11-19",  
-      "starter\_quest": "Pandemonium",  
-      "boats": \[  
-        {"name": "Raft", "level": 1},  
-        {"name": "Skiff", "level": 15, "cost\_gp": 15000},  
-        {"name": "Sloop", "level": 50}  
-      \],  
-      "barracuda\_trials": \[  
-        {"name": "The Tempor Tantrum", "level": 30},  
-        {"name": "The Jubbly Jive", "level": 55},  
-        {"name": "The Gwenith Glide", "level": 72}  
-      \]  
-    },  
-    "the\_fractured\_archive": {  
-      "release\_date": "2026-10-20",  
-      "practice\_mode\_date": "2026-11-18",  
-      "prerequisite\_quest": "While Guthix Sleeps",  
-      "team\_size\_range": \[1, 8\],  
-      "collection\_log\_slots": 17,  
-      "unique\_weights\_15": {  
-        "Rondache": 5,  
-        "Zoryas\_Tome": 4,  
-        "Horn\_of\_Bran": 3,  
-        "Ascension\_Crossbows": 2,  
-        "Obligator": 1  
-      }  
-    },  
-    "hardcore\_worlds": {  
-      "release\_date": "2026-11-04",  
-      "world\_count\_live": 32,  
-      "death\_ruleset": "HCGIM",  
-      "escape\_crystal\_price\_gp": 10000  
-    }  
-  },  
-  "rs3": {  
-    "xp\_120\_standard\_approx": 104300000,  
-    "xp\_120\_invention\_approx": 80600000,  
-    "invention\_max\_level": 150,  
-    "skills\_110\_confirmed": \[  
-      "Mining", "Smithing", "Woodcutting", "Fletching",  
-      "Firemaking", "Runecrafting", "Crafting", "Thieving"  
-    \],  
-    "skills\_120\_confirmed": \[  
-      "Dungeoneering", "Invention", "Slayer", "Archaeology", "Necromancy"  
-    \],  
-    "group\_ironman\_release": "2024-10-28",  
-    "treasure\_hunter\_removed": "2026-01-19",  
-    "poll\_votes\_to\_remove\_th": 124985  
-  }  
+```json
+{
+  "schemaVersion": 1,
+  "evidencePolicy": "A source supports only the claims it explicitly states.",
+  "membershipPriceUpdate": {
+    "published": "2026-03-10",
+    "currency": "USD",
+    "oneMonth": 14.99,
+    "twelveMonth": 131.88,
+    "oneBond": 9.99,
+    "source": "https://secure.runescape.com/m=news/membership--bonds-price-change?oldschool=1"
+  },
+  "osrs": {
+    "sailing": {
+      "releaseDate": "2025-11-19",
+      "source": "https://secure.runescape.com/m=news/sailing-is-out-today?oldschool=1"
+    },
+    "fracturedArchive": {
+      "confirmedLiveBy": "2026-11-03",
+      "exactReleaseDateVerifiedFromOfficialSource": false,
+      "source": "https://secure.runescape.com/m=news/quest-month-kick-off-tfa-tweaks--more?oldschool=1"
+    },
+    "meleeFormula": {
+      "baseMaxHit": "floor(0.5 + effectiveStrength * (strengthBonus + 64) / 640)",
+      "successfulZeroDamageRoll": "convertedTo1",
+      "source": "https://oldschool.runescape.wiki/w/Damage_per_second/Melee?action=raw",
+      "sourceType": "community-maintained mechanics reference"
+    }
+  },
+  "rs3": {
+    "2024To2026Claims": "not comprehensively rechecked in this audit"
+  }
 }
+```
 
-The normalized SQL relational database schema below models Jagex Accounts, dual-game character records, skill ceilings, quest dependencies, Sailing vessels, and raid loot tables2.
+The following conceptual SQL schema illustrates normalized storage for game
+claims and their sources. It is a design example, not a deployed database.
 
-SQL  
-CREATE TABLE jagex\_accounts (  
-    jagex\_account\_id BIGINT PRIMARY KEY,  
-    max\_character\_slots SMALLINT NOT NULL DEFAULT 50,  
-    created\_at TIMESTAMP NOT NULL  
+```sql
+CREATE TABLE sources (
+    source_id TEXT PRIMARY KEY,
+    url TEXT NOT NULL,
+    source_type TEXT NOT NULL,
+    published_at DATE
 );
 
-CREATE TABLE characters (  
-    character\_id BIGINT PRIMARY KEY,  
-    jagex\_account\_id BIGINT NOT NULL REFERENCES jagex\_accounts(jagex\_account\_id),  
-    game\_code VARCHAR(4) NOT NULL CHECK (game\_code IN ('OSRS', 'RS3')),  
-    account\_mode VARCHAR(24) NOT NULL,  
-    world\_ruleset VARCHAR(24) NOT NULL DEFAULT 'STANDARD',  
-    membership\_expires\_at TIMESTAMP,  
-    bond\_pouch\_count SMALLINT NOT NULL DEFAULT 0 CHECK (bond\_pouch\_count \<= 100),  
-    quest\_points INT NOT NULL DEFAULT 0,  
-    runescore INT DEFAULT 0  
+CREATE TABLE claims (
+    claim_id TEXT PRIMARY KEY,
+    game_code TEXT NOT NULL CHECK (game_code IN ('OSRS', 'RS3', 'BOTH')),
+    claim_text TEXT NOT NULL,
+    valid_as_of DATE,
+    evidence_level TEXT NOT NULL
+        CHECK (evidence_level IN ('primary', 'community_reference', 'secondary', 'unverified')),
+    source_id TEXT REFERENCES sources(source_id)
 );
 
-CREATE TABLE skills (  
-    skill\_id INT PRIMARY KEY,  
-    game\_code VARCHAR(4) NOT NULL,  
-    skill\_name VARCHAR(32) NOT NULL,  
-    max\_functional\_level SMALLINT NOT NULL,  
-    xp\_curve\_type VARCHAR(16) NOT NULL,  
-    is\_members\_only BOOLEAN NOT NULL  
+CREATE TABLE skills (
+    game_code TEXT NOT NULL CHECK (game_code IN ('OSRS', 'RS3')),
+    skill_name TEXT NOT NULL,
+    functional_level_cap SMALLINT NOT NULL,
+    xp_cap BIGINT,
+    source_id TEXT REFERENCES sources(source_id),
+    PRIMARY KEY (game_code, skill_name)
 );
 
-CREATE TABLE character\_skills (  
-    character\_id BIGINT REFERENCES characters(character\_id),  
-    skill\_id INT REFERENCES skills(skill\_id),  
-    experience BIGINT NOT NULL DEFAULT 0 CHECK (experience \<= 200000000),  
-    current\_level SMALLINT NOT NULL DEFAULT 1,  
-    PRIMARY KEY (character\_id, skill\_id)  
+CREATE TABLE characters (
+    character_id TEXT PRIMARY KEY,
+    game_code TEXT NOT NULL CHECK (game_code IN ('OSRS', 'RS3')),
+    account_mode TEXT NOT NULL,
+    world_ruleset TEXT NOT NULL DEFAULT 'STANDARD'
 );
 
-CREATE TABLE quests (  
-    quest\_id INT PRIMARY KEY,  
-    game\_code VARCHAR(4) NOT NULL,  
-    quest\_name VARCHAR(64) NOT NULL,  
-    difficulty VARCHAR(24),  
-    quest\_points\_reward SMALLINT NOT NULL DEFAULT 0,  
-    min\_quest\_points\_req SMALLINT NOT NULL DEFAULT 0  
+CREATE TABLE character_skills (
+    character_id TEXT NOT NULL REFERENCES characters(character_id),
+    game_code TEXT NOT NULL,
+    skill_name TEXT NOT NULL,
+    experience BIGINT NOT NULL DEFAULT 0,
+    current_level SMALLINT NOT NULL DEFAULT 1,
+    PRIMARY KEY (character_id, game_code, skill_name),
+    FOREIGN KEY (game_code, skill_name) REFERENCES skills(game_code, skill_name)
 );
 
-CREATE TABLE quest\_skill\_requirements (  
-    quest\_id INT REFERENCES quests(quest\_id),  
-    skill\_id INT REFERENCES skills(skill\_id),  
-    required\_level SMALLINT NOT NULL,  
-    is\_boostable BOOLEAN NOT NULL DEFAULT TRUE,  
-    PRIMARY KEY (quest\_id, skill\_id)  
+CREATE TABLE quests (
+    quest_id TEXT PRIMARY KEY,
+    game_code TEXT NOT NULL CHECK (game_code IN ('OSRS', 'RS3')),
+    quest_name TEXT NOT NULL,
+    source_id TEXT REFERENCES sources(source_id)
 );
 
-CREATE TABLE sailing\_vessels\_and\_facilities (  
-    component\_id INT PRIMARY KEY,  
-    component\_name VARCHAR(64) NOT NULL,  
-    sailing\_level\_req SMALLINT NOT NULL,  
-    construction\_level\_req SMALLINT NOT NULL DEFAULT 1,  
-    vessel\_tier VARCHAR(16)  
+CREATE TABLE quest_skill_requirements (
+    quest_id TEXT NOT NULL REFERENCES quests(quest_id),
+    game_code TEXT NOT NULL,
+    skill_name TEXT NOT NULL,
+    required_level SMALLINT NOT NULL,
+    is_boostable BOOLEAN NOT NULL DEFAULT TRUE,
+    PRIMARY KEY (quest_id, game_code, skill_name),
+    FOREIGN KEY (game_code, skill_name) REFERENCES skills(game_code, skill_name)
 );
+```
 
-CREATE TABLE raid\_encounters (  
-    raid\_id INT PRIMARY KEY,  
-    raid\_name VARCHAR(64) NOT NULL,  
-    prerequisite\_quest\_id INT REFERENCES quests(quest\_id),  
-    min\_team\_size SMALLINT NOT NULL,  
-    max\_team\_size SMALLINT NOT NULL,  
-    collection\_log\_slots SMALLINT NOT NULL,  
-    is\_hc\_unsafe BOOLEAN NOT NULL DEFAULT TRUE  
-);
-
-CREATE TABLE raid\_unique\_loot\_table (  
-    loot\_id INT PRIMARY KEY,  
-    raid\_id INT REFERENCES raid\_encounters(raid\_id),  
-    item\_name VARCHAR(64) NOT NULL,  
-    weight\_numerator SMALLINT NOT NULL,  
-    weight\_denominator SMALLINT NOT NULL,  
-    is\_tradeable BOOLEAN NOT NULL  
-);
-
-#### **Citerede værker**
+#### **Sources**
 
 > 1. RuneScape \- Wikipedia, [https\://en.wikipedia.org/wiki/RuneScape](https://en.wikipedia.org/wiki/RuneScape)  
 > 2. Jagex Accounts FAQ \- RuneScape Support, [https\://support.runescape.com/hc/en-gb/articles/34153372787857-Jagex-Accounts-FAQ](https://support.runescape.com/hc/en-gb/articles/34153372787857-Jagex-Accounts-FAQ)  
@@ -444,91 +452,7 @@ CREATE TABLE raid\_unique\_loot\_table (
 > 83. OSRS 1-99 Sailing Guide \- Efficient Start, Trial Routes, & AFK Training, [https\://www\.osrsguide.com/osrs-sailing-guide/](https://www.osrsguide.com/osrs-sailing-guide/)  
 > 84. Sailing Skill Calculator Old School RuneScape \- OldSchool.tools, [https\://oldschool.tools/calculators/skill/sailing](https://oldschool.tools/calculators/skill/sailing)  
 > 85. How many collection log slots until ur out of early game? \- Reddit, [https\://www\.reddit.com/r/2007scape/comments/1xmblyb/how\_many\_collection\_log\_slots\_until\_ur\_out\_of/](https://www.reddit.com/r/2007scape/comments/1xmblyb/how_many_collection_log_slots_until_ur_out_of/)
-
-[image1]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAAAVCAYAAAA+RgJMAAAEFUlEQVR4Xu2XS8hVVRTHl1iiFD7wUeLj85NMzKKBg0hMJxZBFKKCkiFBkCDSQDFTBI1ooIEDdSCSiIoK5YPwgYrIh4JlCpr4CLWBIohIOrGBhtj/1zrbu8++9567VXR0//DnO9/e66yz93+vvda6Zm200cbzQ3exn9gtnWgjDy+K34tT04kKDBaXiH3TiVyMEGemgxFGiyvF9eJn4kvl6f/f/1Qcah4BPcW3xS+L51Zo5R/0Mv8GNti+Yc2jbIG4yprPp8DuO/G6+R6yMUacKx4RH4ibytOPME38ydyeD3wlnhQ7Ipvx4j3xYcR/xI8im2bI8d9H3CXONo8YDuiouVipUGPN3+9Mxqswzny9kOdssOgp5gJwAo1EfEU8YOXTYdFrxeXRGB++IP4pnhG/Nd9sK+T6n2d+1WK8KZ62sljhXZiK2wxE+BbxmvivOKE8nQc2e9Uai4g4CDMqGV8k/hj9j92a6P9c5PpnbSusLAzrRkSiMmCIeEmcHI21AnnzB/Eb8xv0cXk6D1UijhRviFfEScUYV+uQ+EkwsicXMdc/RYINrrZavpwh7hNfDkbm4v1l+XltkLhTHGZ+cHxjVskiE1UicvJfWy3PbRR/sfpchIi7xc3mgnA1lplflSrk+ic/EmHY4B9RjxXjMRCiy8rCVmGheSEDRCD+8fHYqBIRUG1DJMBb4vtWL+IJ8bXi//7i7+aVlHajCjn+ATmcwwl2rLd3ycLHdogvJOONQAEiFwbBg4is5bFRJSIbIalzvShARAkfoppTKQMQKm1LKARU7HeT8Ri5/rmeRN6cYpwqit1x8wMLYA+N9pGC9VJ83ovGKCgUlpz361AlIhFxzjxnAKKGXo1NXDSvrs0Qcsz8dCJCjn9Swh4rXzNEDYJzCAG5IvJdDipEdUzybE5vW0KViFRIknmKD8Xb5teYSKAvQwwSdUAQsSrH5Pin+pIPuc4xEJf2KF53jogUru1WSz0BQYcuy8+pj1AlImONcgSRcMp8Y+H9VESuMyLGVZbISq9fK/8ISQ9KJU/BN+JDwNdhq08tMbgZpIUUYR9U96ob1hDh5a1Wn8wR4Lw4IhrD5nNxm3kCh+vEdyIbTptfFGyIZ8BPu5vmjX1nMZbjn6ggZy4u5gIGmkdNnHMRB38DorEA3iXv8WNgeDIHWOev5lqgSRboqdhQnBvuimfFtwobchQtyN/iUvMe6mfxoPhqYQM6zBM/TesX5k0wST/u13j+w8rC5vrn6vEuYmJDBCIWRSYWlqi9bPVXnwJyx2r7pDflt3cAv7PvR/M8bxB7RDZPDa4gLcB08XWrj1hAxZtobsMmECgXOf7xh0jYfGCNryyH85s9YcPcRg00z/utdaPfRgXIoXvN25g2ngLkaPpI/j4T/Aex3Pnv6eI4qgAAAABJRU5ErkJggg==>
-
-[image2]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAAAVCAYAAAA+RgJMAAAEbElEQVR4Xu2YW6hvUxTGvxOKiISDkH1cc8uDB5FbQjyQUMQJ5eEIKZRbJ52SB4oipZBryCWS+yXtKBTlklsuhUQSSijk8v0aa+491/zPNf/rn8uD/l997b3nGmutMb8x5hhjbWmOOeb477Ceubm5orwwxzhsYF5lnlBeqGAT8zDzJHMPhfhgY3P77vdRWDBPKRcL7G5eY95snqjll4GjzbvMvc1tC26t2FQL+bNXKzZQYiPzVIUNtntqOMsuMq/T8HXA/a+YP5r3mxcq9vCsuZf5lHnEkvUAUP0c8wXzd/PO/uUlIMBa8zVzP3Mn8zHz7MzmEvPPAX6reNcQCMgDChsif77iXTtmNpuZD5unKwKzr/miQqxSKATg/lXFekLaz6/mpYrg5DjY/MH8QiMyEaePNw9U3DAkImJ9pMhWcIxCnNz+VvMRRZYk3mJ+al6syY0mkKVPq+8stjea67K188zLs78BWf+G+mKle2HtnQh4k/mbIng1bGg+0ZHfR4HIfqa6iDsoBLwhWyMriOT+3d/UFBzbcskiwPW7NRnpHGT2B+auxTqZTWAS8O1q9YXBb0QkKxO2Mz/U8DEkIUiAy1QXOYH3lUFroiUidZKXnqaICraIlgOREGz9bG2l+ZD6R7IGSsNX5sfmod0aQaIuHZeMFE0CPwhmqpcnK7Il9wfxPlH9GO5ifqlICpKjBQI4FIgqWiLiNM5fqciqc803FVkx1CwQk/vY5DSQDRz3VD9vNx/VZK0jGGQYNgiOqC916znI4EVNBhqsU9zPvdNAIIf2V0VLRNZ48aKWHePokT1stAYK83MKR8aALp8yDX5jHqnJ40YN/1zLdvi2ac8i1jgB+akA+L5o/qEZM2wsxoi4JltLDr2ryTqI8/epX0NbQCiaBseXBkcW8j6mBTpxAseTzMMP1n/q7F42t8js8Le2j7RHgk8J+cfREpHagLPHZmtJRDZCY8hBx/xeUUPHgIx7R8s1iqxkFuTZ7yu6NzWXkYqjmoCoSXCCkDBNRMjvLdB8COhMaInIADqLiGRKad8CQaplLcP7d4rn032ph+WsibiMR7nfQyLy+cfsOE1Esvo2RWOcCS0RDzB/UT+zWscZUZjBDirWE8is8vjVCj2Z9rpCOIR8T/VjyBiSB4FnPa/6F8+1ippIgGpYoUiaofmxiSTiPZos5ukoIU4q1kONJQ2ptQwFfNp9rRjsV3VrjDEEY6H7G+DDmea9incSNGpmOdttpQgmgU7gJNSCC1KH50tnm+Ia+7zCvECTGjRBl2JDFPHU8fiOfNvcJ7MjG8gE0vys7jrDdTkCEH2yYEhEsusthU3q3NRARhw+DdcqMv5B8xn1N8qMx72IiQ0ZiFg0mXzTvJc5sDz6CQuKZvSzeYd5hnm9omkdrhkFnBUIdojiPx27afhlRJujnP9zYgw44tTR1vN5JiJhc5TqR5bgvKp2Y+PZC4pPXrizZvf3f4/V5pNqf27OMQXU0McV49McfwOUFeZIfv4r+Av/ePLg8OgZCwAAAABJRU5ErkJggg==>
-
-[image3]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEkAAAAVCAYAAAAKP8NQAAADbUlEQVR4Xu2XS8iNQRjH/3KJkESkyCEbRUiIpG+BSCRyKSxkQXboI5c4WIhC7uWaJNed7JRPikJYWCkLcinFColc/v+edzpz5r3Me07K4ju/+td35pnvnZln5nnmGaBFixb1dKd6hI0t6llLzQkbC1hOzQ0bG6EfdYEaGxoSulJLqUrQXkQXagp1lDpJzUjafJZQ06g+iW0QtZIa73fKwM13cGjIYRT1ntoWGsqiyW2lvlITvfZe1HzqCPUuw16EQqFKPYI5fjR1j9qNmqO6UdepP4FuwJxQxFRqX9iYg8Y5C/v2xcBWGu32Z6SdICfpeLZRuzLsRSyifqA+HKZTn2ALdGjyL6g31E1qHuzUxtgP+14ZZsHG+AkbQ05rCO3YGeo0ip2wBcV2n57UbaT7D6Few8LPcQzlvumjEFOoxU6bUBhfgzlKY3ckbaXRsd9ILUbcCTG7jybRgXR/5yTZ3ESbcZJO5/awMYd1VDtqYz+m+tf1iDCZOgjLHzEnxOw+MSe9Qi3hHqcOU0+pt9RDakJiy0KhcoIaExoyGEZdpgagNieNr3mUQkdVIVZJfsecELOHVKlv1CSvTTlEecGfqMJGl4bLQ7rZlB+1gVmMgOUx5csiFCXKWwuS385JH6iRSVsh+sAG2PXriDkhZg8ZTr2EOUDj6bS6G8Z3Ul/UJ+qhsBN1BdkJdgWsPoqhy0i5VuMKfUtJu/QadJxdmDliTojZs6hQd2DlwzNqFdI5KSQrJB26ELTw2EnQKbuFdGkh/aZm1rrmo2SmK9fXF9hHPlL3YUWdTzNOClGtpBLA3W6rYZPWfBzOSVm5Q3lI+SjrhPkso3YiXbhqDVqjar+miDmhyK5wqcB22jGOek4t9NqUH5SnXJ3kJu07yYVbB9KnrR21HJOH/l8FarjJwo2nG70pVK6HidZHA+TZ18AG9/OIdktt1eS3LgqF3imvj5yl280Pe52C77CyxKfMM6Q3dQ5W+GahZ5XmpLU0hOJTIeZi9hf1ALYTGvQq7Lbx41pvoEP65wQ5RAvbjNoR144+ofbCnKi/tUh906G+m6i7SR+FocJxfWLzkUMPZLQLneBLqJ+jygqHnkW6RHy7UozejP8dTb4NFnKqWfKQTX1mI7+K3oHyz5BOyUDqPPId2AKNPUM6JcpBe1DuGfLP+At6sMpuiDmsowAAAABJRU5ErkJggg==>
-
-[image4]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFMAAAAVCAYAAAA6s9JxAAAEYElEQVR4Xu2YWeiuUxTGHxkiZMyQ4fyPDJmVKeLKeIGEU+J0UqaIEsl4IZIMySwiIXEjV1JI/8MFcYMMJRIZQiihkOH5/de7fPvb552+c1IuvqeeznfW3u9+137WXmuv9y/NMccc/w9saq5XG+eYHdubd5ub1AMd2NG81tyyHhiLBfPM2tiAiB5u3mM+YK5QRLoNOHyW+bB5s7nz9HAn9jJvUzx3urn+9PAS1nZt9nVxbewAe73J/ELj11/C3oqXvGL+aT4+PbyEDRRRTef3MF813zOXFfMA671tXqOYi+hvmtuVkyrg/DnmR+bRijWfMp/Q9EnawVxt3qVY+yTzU/OoYk4b8P9ehW9jcLD5S0N+jwYvONU8UhGJNjGZ8735orlZYzvb/FtxUhMIhsAIiUCc3Jc17FQ6f0lh2838SpNMQZBHzA8VKZsgwG+YWxS2Gvj/oGKNIRC8J83PzT80HKhWUCM+U7uYpN835jvmNo3tNIWYbDBxlUL08gQcY16t/lpFQFjr5MJG0BbN582NNQkotgwo4Jm/zGMLWw0yr6t81WBftyt8rn0ajT4xAYU4N8Gpu0+xCV4OOBmckLcUgkNOalvdq8E7a8dTTHzCtzy92GoxeZZAtoEgEvDl9UAL8PdZcxfFeqxLBs6MITETCHmC+YN5h7lhY8+Tg6D3m9cp6tT75kHNnC70ifmTeaCGxSwzpMQRiksNv4dwpbmy+T0UpF6MEZNUopZ8az5kbluM5WbL08oGblXUub5bkRTE8XwOUDO/1qTe5sl/zdy8mEfN5NkuvwnqibWxBfsqamUGKsVk/ZkxRswEqXuL+aMmtSrF5CSWIqdTFxa2GgjFRfWY4qQTBGoWgSkvL9ql7xQtGlhQBKpLzK0U9tKfNvBOyhadRIKLhwuobd1BzCImONT8VXF7U2tIRVJyUe1pOLTu1op26EtFi3SRov3CJ3wDiEw79HFjf04RpK50JNA31MYWHKdoC1mnZl6AM6FPzAMUNy7/JnJ+nhzalU+09mLW4DRxyoc2g5httznCUyupmX0gK542d6/sub9FTe9nFPrExFYLkmnNpcPlQw+HU9zmpFeiLc0RPlssQD1dbV6myUXB+pz0sqW5VFEzlzX/Zy6loa3P3KkZGxLicrWXoNSDA1L2taOQD5NquaEEKUStKgs5tx4ilc0w6cK8rHGsU19A2bPygbC8sWVgCAZrUcP4XCw/EgDB/E2T03aY4pI65d8ZEwx9PuIbdZGvtV2rMUBwXtd0mRkE6cHGyprxs/muuX8zJ1OBS+Jc84pmzjPNWAIRrld84l2gaI1Y+5BiDqLS/LNWPotgLygEpK9DxJcUn48lEO0D8zzFe1h7ldYMPgGhPduvsie4aLg8c78EZJ9i/E7z92Kc34+aGxVz1gk4vKD49IQ0tl1gjDnHq/uPITUIBKKfYe6pNQVKkHKUjr61aasIZGbMHOuA8zX+83GOHszy+TjHAKiTN6q7TPwn+AdeY/7bssio6gAAAABJRU5ErkJggg==>
-
-[image5]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEkAAAAVCAYAAAAKP8NQAAAEPUlEQVR4Xu2XW+hmUxjGHznnFKZBkf+QcQhDSArNhRwuSMaUmtTUXDjGoBnHi79TopQUCjnmMBeTC8mEixluxBTJoRwuyCFJImTI4fn17nf2+ta39/5/hrnhe+rp+/Zaa6/1nte7pSmmmGIU25s71INTjOIi88x6sMK25sHmuebp5h7F3AJzx+K5E7ubV5oPmjebC81tRla0ONS8S7F2ieLwucBeJ5r3mvebpzZjNbZkb5R91Nynnmiws7nK/NF8S7H/Debr5qXmUnOtuVO+0IVF5npzsbmnwiu/mtdoVBFC+ibzTfM48yDzefPiYk0XeG/WfMM8yjzc3KBwRu7P73LzQ/MU80DzKfMJhZJDOMm8ox5swFkfKIxzRDWHXGvMPxRGGwTe/d08p3nGUBjiW8UhCYzxkTnTPJ9l/mk+ngt6cJ7C6GU6nKzYHwUBRv/JvHzzinDCl+YFxVgX7lTsV+N48xvzFY2mVonTFLLxO4i7FcquaJ53M18zf1BEGThAYSAMmuBgIos06gMh/ILCABgisZ/5qdr9+EWGszevkHZVRDjv96UCKUaq1UaYb75rfqLWqV1ApnfM/euJGoTdPLX5f6T5nUJABAV4EyWWKQRGyZwbQiraZyTmWEM09hmJdazvAtF5YzVG6t6q2O/aaq4GMj2tfid0ggJOLfjMPKYYT09z+JPmZebbilDHyH2Yy0h4mmgYMlIZ0SW2M+9TOLXEAvNz8ytFyg4B2eso7MUu5rMK4yD4GRq9WVKJ9Woj6BCFIBT4IcyaP5snFGPUkN/URklGKvUrgYLsXxs4gTEe1nhhp7ay11Ca/mMcpiiYRAzGA2kkbr5Eevo9Rbr2gZuKW+t6RSrgPZRjvzQS3qTAUl+YZ911ipunz0ikfilPghRj79vriX8TCEjKcVBe76lUVzr0KVFiRmGELxTX8YUarUlgL8W5rMGol5ivNuvqmkSEPKTudEojzVWP2PM2TdCp47WrGpa1JQ8igsDVzfOWGqkGrQUtQHlb1iA6idKutKEOUY+oSzWIsEmM1BeJY8j+pFY00yuVoJ/ZpNg40ZVu1LEZjSpF0aXI8zmQoG5Qp7JP4greYK5U22AiD0W7q09apbavq0HX/rW5TuP1KjGj6OonKtrZ/zym9oW9Fd0xbcCxzRiH0V2Tdum9rsJNr4Vxn1G7juhjbLZ5zvrzQLEmnZXvEdUo8ZLGWw3ep3b1fYZg5NWKi2F581ziaPM5Ra2cGHTOHyuuc7xGeH/fjJcgRd43H1EYgyYMRcs0xSC/KIRM4YiSjYr2gff4j5J5KQAM8aLCMEQrxnnZ3LdYkyD6+P6qlS9BRF+hkIUaiDx8p+GcexStzt8G6bHYPF/x8dnX+zDOPOsWaljQErk/KUf0doG9+ZSYa2+6fFqISVDqxW8dlf9JUPuI5Ilqyf8VXZ8hUxQg/W7R+GfIVsVfAQzhXuZefJoAAAAASUVORK5CYII=>
-
-[image6]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFQAAAAVCAYAAADYb8kIAAAEW0lEQVR4Xu2Ya+hmUxTGH6EIuU2G0PwHmcalmXKLkCSRSxPzQUzGhxm3TOGLa0zki1KYUJJbSaR80pQRxkwoJeRSmEQuIZRQyOX5WWc7e/a7z3nP+58mU96nnv7vf519OetZe6+99pGmmGKKbQu7mNuVxilmh7nmPebO5YMCu5qnmEvNheb2jZ1gHND8HowZ84LS2ICBzzLvb8iEtZfDdqH5oHmnuWDzx72gLX3oe75aZ3Lk49+h4U7i15WlMcNh5mvmT+ZT5rXm4+bz5uHmWvO0f1v3gCgw0YvmH+Zjmz/+Bzuaa8xbzYPNlebP5rvmvKzd7uY683ZFpBeb7yvE6QPb8BLzQ/MkxZhPKBzKg7avud68WyHk2eYn5olZmxp2ULw/vpbAt5vN38zrNbpIeJ8fzc81MHhMssQ8QdGpJugZ5gvm/pltmfmX+ZDihcF15hvmnqmRcZH5gWLLdeEoRYCuymwHmV+q3THMwVzlWKzS1xXB7AI+PqD2PRMQE/vv6g76TuZzDfk9GPuZn6ouKEIl8RKIFgHYpHAQERGz7H+MYhudW9hz3KsY/5zMxgp/Wa0jiPJdY+NZAn3+VP92ZAfWUtnlinlvUP9hhU83lsZx6BP0aPMt89LMltpDfieHy/5p9bGSukCfLkHT+GkcbKWg9CXoNbCFWQjzC/shih3wkXlg8awE/fsCVkWfoDWQt9gqzypWUHK47N9lz9EnKPlrkcYLmu+eHMcrDrpyBa5W9OsLdALphPQwESYRlMEfMX8wj21sybGy/xBB2Y70PS+zkUO/UvRlDJwiV24wd8vaIUht3oSbFGdAjhSscaliizCJoCRwnM1f5kzVHRsiKGJx6BEkgsVq4sTF4SQoYN5vzeOa/2cUh1RtXkBexz6nsCdf8YHAbRUMFZQV+abisMnRJVyXvcReilLpC0X5dIX5itocChCaUunjxk66uUzdOZSAry6NGs3/feDgogKaGEMERcyNioQOKEMon/ZQu0XL/knQSU9JVtV7Gl+uIGht6yI+uZMcWiJVJOME3dt82NynfDAE4wSdZz7T/E3AaW4s5LSyzEnAUYrm3GHKLF42gRJsvXm12sODQHAg5eXOKkUOTe9AW9JErQ6lZuZZfoDluEsRiDK/JjA2tyXSzKyQBGXbJacSuKGw/b43P8v4jfm02oKZ1Yp9fvM/43Bryh3mevm1ooZN7dIqflIxFnmUQHHtywUh2L+qXXXsGHZFrcYdd9UkKKQW/MK/HJRat5jXaFSLsWDl4BzXTnIRpBB/xzyyaZMK+xrzsiPdPF5S3L4Qk23LFTSB1fi24hBKIiPaWoWI3KwQkits6SjCcZVdobgu8t4Xa9RpgnKfeURhLzFjvmr+Yj5qLld8QGEXnKrRcf8T8BKHKj6enKzh9RvtuEDQj/5dzpAuKNFOV3wBqoF8vkajV80amGdGsQAg3ypqH2X+11ip+lVzilmg66o5xSxB3rxN3Sljq+FvSoP6OOkMpGAAAAAASUVORK5CYII=>
-
-[image7]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAVCAYAAABPPm7SAAAA/klEQVR4XmNgGAXowBOI/xOJi6B6sIKFQPwbiG3QxBmB2AiIHwJxEJocHAgC8WkgfgDE0qhScDAHiF3QBWFAH4g/AfEaIGaBioFoAyBmhfInQtVhBdEMED+WI4mBXAKylRvKBzlfACGNCkAK/wBxABBLArE8EM8E4lZkRbgAzP9/gfgJED8C4ldQPk4/IwNjIP7KgOp/XiBeBcRKUD4zVAwrgPkfOY7FgXgyEHNA+RFAnIWQRgBQHM9nwB7/MMADxIuBWBFdAgRg/r/LALEVG4hhgLgGZBkGwOZ/GABFXwUQvwZiSzQ5cOg+Y0CkceQYAOFfSHI7gJgTom0UwAAAnAk429hFy60AAAAASUVORK5CYII=>
-
-[image8]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAWCAYAAAAfD8YZAAAA6klEQVR4XuXSrw9BURQH8CMwNhuJ2ZAkokoUFZWu24ypJtkkVTBBEnVN9Q8IzCZKCjO+x33e/YF3TeS7fbb77rnnvnfvHtFPJwEdiJoFW3zQhR0kjZo1eTg6ePxxQjCBLZyhoJe9U4E+tOEKZb38PjGYQQpaJJqr2gqPNKHmjPmN3MybWJMjcdaw8/xo7rkrPPJ1sx+GUFTm+Jb5tsfK3MuU4ELiTaY5BOVSPRGYQsaY599zAwuSR3lKA+rmJMnmNcSN2v3/5XOtIG3UOPxFSxIb8EZu+GIOJM+1h6xSH8BJqfN4BAFlzd/kBs2TL+F1wi2tAAAAAElFTkSuQmCC>
-
-[image9]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAVCAYAAABLy77vAAABA0lEQVR4Xu2TvUoDQRRGPyGCEsVGUDCVhSCkEdE0sRCsg+Ql8j5iJTZ2FmkCESwsRJ8hpE1EEITESkHFnzNcd7N7TVyTOgcOLPvN3oFvZ6Qp47KPD/iVsI+PP89v2MSN6IMsTvEdy+59ARv4hLsu+8Ui3mILl10WWME2XuK8y1JsYg/rmHNZxJlsTVg7koqsj5oPEoRBL7jjgyRHGt5PRB6v8Bm3XRazgNca3U9gDTuyv7uejgb8p58D/MQLnHNZTFY/M3gsG1R1WYqsfrZkZ+gEZ10Wk3V+VvFGVvSSy1IUZbv5fsLOh7KCz/XHkD3sanC3PvAe72R37FV2v0qyjqZMyDdHcDkVR3k8VQAAAABJRU5ErkJggg==>
-
-[image10]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAmwAAAAxCAYAAABnGvUlAAADhUlEQVR4Xu3dv4sdVRQH8CP+wF8gKlEkivgTxCKClSKi2Cj+AhsLwVZbBbFSRLESUphGFA3Rxn9AUKsQJASsbURBRLBTtIsieo93x7nv7szbZ/ZtduF9PnDYnTOTvJnZ5su5M7sRAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8L9dXurCvrlPDtK5AAAcGG+VuqFv7pNjpe7tmwAAB9mVpU6WurXpPV7qp2Z7t5YFtt9Lfd4399BBDmxXlXo+6r06VeqCxd0AwKZ6rNTfzfY9UUPcR01vt5YFtj9LPdA3O9f0jajLmucSaFYNbHncOr1a6sm+2TkR4zXl/TrS7AMANtjbsRjYjpa6tNQzTW+35gLb1aV+KHW46/fuKHVzs31xqddjOrBl78Gox9wZ20PSugNb3quHSt3U9XurBLb8Wbxb6opSz0YNzgAA8XOpP0r9WOqXUnct7l7wWtTj5mpqEpbmAttzpV7umzNy8vdF1CD2SkyHtfRe1NDz69Z2HvfZuHutge2yqNeQzrY7JqwS2FLexwzQOW0DAPhXhoOc7KQbo069MhTllGdd5gJbBqt2OTTD1bLPzdD2QcyHtZSTt5MxhrSLSn3/3975wJb/Z57jUB922zlJ62X/y6hLl490+9L1Mf77vAfD82lZ1zXHDfL+vxD1uPy5XLu4GwDYRLnklhO29oWD9EnUB+B7eXwbYvqa+3UZU4EtQ06+cJCBapBh69Fmu5Uh8p1Sd8fi8uiUszEGwfyawXAwF9h6q0zY0hOlPo7FUDhlpwlb3o9vm+2c3pmyAQDxVIzTtUEGlVu63m5NBbbjUV84GDxd6o1mu5Vh7aUYJ2u5bNsuc7YyVOYbrnkNt0ddYmwncusKbLmU+9vW9xlU8xqX2Smw5XnntG4410Ol7ht3AwCb6MWoy27D82sZcv7a6i1bcjwXfWD7NOrnZA3PzuX3cwHl4dh+ThnGLul6KaeFX5c6U+q7qA/vt9YV2HLK91Wp96MuwS5byk07BbaU15ShLZ+L+ya2XzMAwJ7pA9teyonhsrdOVw1sudS5TvfH8hc6AAD21fkKbLk0mdO126Iuo05ZNbABAGyUN2P81R/n868atIbPPx010AEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAw+AcSEnfPalol4gAAAABJRU5ErkJggg==>
-
-[image11]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAmwAAAAxCAYAAABnGvUlAAAGH0lEQVR4Xu3ceah1UxjH8UeGjJnn4b1k9gcylFCEkOEPJckfogxJMmZIupFMkbGEQpKIkPGNuKKIEsrwj3pJhFBCIcPza63lrPPcffY57tn33PO+fT/1dPdZZ9pn71vn17PWPmYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgJXM6l7rxsEptH4cmGIbx4FVzMryPwMAwJLY2mujODim/bzOjYNT6ME4MMUu8VotDq5C9D9zVxwEAADJr5a+LLvUFtge9jqkuq0Q8kV1exL0nrfHwezvansdr4e8TqzGurSH15VeJ3u9G+6b8fo8jL3ttX0YG5f24Xevq8L4KV4fWv+5WkwENgAABjjJ6wqvE+IdY2oLbD97rZG39/Fa0+uO3t0LsmUccNtYmmZrcrnXC3HQ0n6tCGN67GwYG8WwEKzX/SFvH2HpPNRu9foqjJ3m9V4YKzbJVdPn13FoM+s1l6vQcTjY0rEo52qxEdgAAGiwhddTloKDgkCX2gLbP9X2A17rWQqO43jCa//qtjpo+vJXGGyisBY7SrKt9Qe5GUtdru2qsVENC2zvWApfm9r8YDnjtbvN7zzu3TBW7OL1dBi7xuuyMFbTGr5HvB61/m7ekbnqbuNiI7ABANBAX9T6wlZ37fpwX7Gz15ctdWrvoX0GBTYtnP/L0nO/sxQKuqJQdaD1wlqbb615qk/hVaHnvlzPeO3Z94jRDQtsmoougegmr0+r+y62tLYwhjOdr7kwFi23FFQV1oatedNUr6Zk9X6/5TGdt30tBdc4JbuYCGwAAAT6Qj80byu4aF1ZlwYFNo0/mbc38Nqp2m6iqwZL92lY+JCXve62wZ21QoExBipN/Wnf1GUrdFHCH9XtNgpYdR1dbauLFvdfge3jvK3QXDqPy7w2tIUHNk0z32/tnbVi1lJort9f5037usJ650q6vIKz6bUIbAAAVBQGHqtuKxjMWfNPXCgsxSBSV9NzpCmwKQQoAMXOll5jxzBWvOm1Wd5WF6hN6aztYKnT1qYpsDVNAZ5v/VO4/0d8/Ujdq7m8XQKTpqn1mbV/X+cxbZdjOUpgu8VrL2teoxcp2K1tKTh/43Vmdd+f1jtXmorVfnXlnDhgBDYAAP6jUPOBpVBTKMCpk6MA1pWmwKYxdZXqRexaaP993r7HUkDS2rLS2Slf7Aptr+ftJudZ/1WfW1l7aFNnK4YGBZx6kb9CpLprZX3d817HWFrvNWgKuTYssB1lvc8ep0RFU7zan7ozp7FB05TqKup16sfrM6lj10RXwJbPVoLgTL6tAKdzUM7VndY7Xpou1fH9zFKgO97rOq+zLP0vaT90hak6nXqe3uNZS11UrVfUVaklhNcIbAAAZD9Z6tqom1IolGhMf9eqxscRA5u6V3oPlUKIukblfTWNKfpZC13tqS95ddO03u2AfJ+CwfK83eRamz8NerPNv2qyUKdP7yOarnzFevunffslV32xwYuWQs5zXsdW44MMC2za36u9zrZ0TOqLJhRsyvH50XrHUsehTKNGh3tdEMa0BlHHJlJXrXxe/VSI6JjIJ9V9Wmcor1k6FwpwpTur5+l87Wrps+o1RQFN506BTxezaH9v87o336+xOD0sBDYAACYsBrZRaMG/6OrJgyx9sSvUqHumL38FgdPzY8alkPZWHByi/PTJS5Z+hmOYLjuWhYJTWXs4Seoq6lzsZqkTp8ClUH2Gze9Ulu7jG5aCm4K4joWes7mlz6Au3XH5cQWBDQCACVtIYFMo03NetdQd05Shpkf15a7pTv0umabcuqIrJNUxG5Wuqr3QUkfwhnDfpKhLFTuJk6AOpM6FOmya/tTUqzpyF1m6mra2zNJ+lg6mun43WgpjOt6PWwp78XMQ2AAAmDBNk71v7T/9MQ0ujQNTbJR1c0vtMK+PLK0fHPW36xQG9X+iij8eDAAAgI7pYgSty9PFIwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMCS+xcp2vXiJrapJwAAAABJRU5ErkJggg==>
-
-[image12]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAmwAAAAxCAYAAABnGvUlAAAFWklEQVR4Xu3cW6ht8x4H8P9xyT2JjoScdEpIbiFFeZCo43RS++FEFLmcOpTriaQtSZES8iDaOXI5EQ+c45KHLQ+ElAcvLoVECCUUOvh/95jDHOu/5txrrrXXWtbePp/6teb4jbnmmGPOh/nt9x9zlgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMDv0F5tY43bvdbObXOZ5LG3BjvW2rNtAgDbpnzwn9U217iDaj3eNpfBUbU2tM01Ku/bHW0TAFhd99X6cbB9QK2vah0/6G2pw2u91jar3Up3rLUgweTVWofWerHWH0b9/P1Xf6dlkMdb3zZLd9wvyvi429f6udaVv95jeb1T69xaV9d6otl3Qpl/zs832wDAKkpIaKdID4z6y+XtWqe2zdL1bm6bK+CuttHIsud/ax072t6v1p3j3ZvC5tmD7aE/tY1q77YxkCA0aZk1r8O3TS+B7ZGmt5C8dwsttyak7zO6nfM6f7AvgfG2Mj+w5fnt0PQAgFWSUHBx08uH/ndNb0u8V7rJXSsh4K9tcwUsFNgScDaWuYEt270EnIcG20PXlfFUrJfwN0kfDCfZWOutwXauG/u81pGD3ixmCWwf1dqp1h/L/Oee6dqJZX5gO6NMfg8BgBWWD/aEhH7a0nu/1idNL/5e68Mp9XqtP4/vOkcmeO105uDSHSPLokuVZcM2cEyyUGCL9bWOG90+qdYH413lzGa7lYlUlhazrDktkEUC4adtcyTBOcuO99Z6utZLZbZza80S2HKsPpw+WcbLnZfXWjfa1wa2hNi8DgDAKkvAmBSmfiqbDx6LlRDRynJojjO0a+lCWOxRuuXAhKdpHqt1Qdss3SQrAaOv+5vtSUuW+YLBtaW7li0TtTawTQqwvfxPQlteszzONAlCCbeTZDm0D1EJankuF453b/KPMnkJeXhueU0SnPvtSeEtga1flk0w69+H20t3LtMC27RlYQBgBeU6rTYQHV26KU8+uFttEBrWvmXy/8SkwPZCmR+Cbi1zp0r5VmkbJofapdxpZpmwDSXIDq9hW2jClm99PlfrhtJN2qaZFthyvCy5Ds/99NIFwOH1blmSzGRyc2aZsH09uJ1glgB3RBlPSz+r9c3odi/vsQkbAPwG8g3NPhAlbP2t1qPj3ctm0rJrQkI/LTqkdOGk/72vF0sXTN4dbSe4Zd9NZbyEmgCxUHjpzRLYEkbWl+44CZPDoJjr1KZNHBPWhlO1vI7TQlteg+F1ar2Ew345NhLe8vr0AS7HzvNpvxwyySyB7ZJaB45uD5dEe3kuOee2l2AJAKySk0s3MUooyAXomaR8X7prp5Zy3dRC8hMS/Yd9wkImODn2D7U+Ht1ORSZK/yzd/V8u45CT5bhMnXoJELP+EO8sgS3TqwTCXIu3odmXoNQuEfayFNq6rG2M5LUdPnbONZOsnPuXpXsf8jfvw2GD+/2vdPd9atCbZpbAltD7Rq3zar1Z5gbOfBHh/6V7Tnmfenn9F3pcAGArdk7pQscs+iXWu2tdUbol2/w+WhxTxpOvSddyTfOXtrFI/ynTl3sXK9fPDYPnLDL9y/88U+uUubvmWVc2v4y8VK+0DQBg25LJTKZGs0jYuL7Ww6WbRm1XuolVJjz9RfmZNmUpbzUkYC3njwhHvhiwS9vcjAdr3VPr2dJNwFZbJoPXtE0AYNt0Y9tYggSof9e6pd2xAk6rdVHbXAaZ1l3VNteo/cvippkAAJsmcJeWLfv9NgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgK/ULWj/Bv2jaAd0AAAAASUVORK5CYII=>
-
-[image13]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAVCAYAAAB2Wd+JAAAAuElEQVR4XmNgGHnAEYhfA/F/JPwLiHcDsTCSOpxgDhD/A2IPdAl8QBCITwPxAyCWRpXCDzSB+C0QrwFiFjQ5vCCaAeK3cnQJQmASEP8GYht0CXwA5r+7QCyOJocXEPIfGxCzoguCAMx/RegSQMAIxE1ArIMuAQKg+MPlPxUgngvEnOgS+OIP5LxZDBAXYQBjIP7KgOk/SQaIpkdArIgkzuACxM8YEGnzLxA/gWIQGya+nAF7gA1bAADAfye2cFCbPgAAAABJRU5ErkJggg==>
-
-[image14]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAWCAYAAAD5Jg1dAAAA40lEQVR4XmNgGAXUBHxA7AnEslA+NxC7AbExEDPDFHEC8VQgrgLiZ0DcAcRrgDgaSs8CYlaQQhcgrgZiTSB+C8RzoJpBwBSI30PVEK8wAYjNgNgPiP/CBKHABoh/A3ERkhhDKxA/AGJpJLF0IP4PxEEwAZAv9zBAHM8CFQPRID7IOSBngYESED8H4nKYABAoAvETIJ7OgNAMdh/IigYonxGIm4H4ChDLQ8XAAOQ+kO9OAPFqID7IALFWAlkRDxAfAOKtDJBgEYaKYQBs7sMK0hgg7osDYgE0ORQAiksYjkCTgwMAGyspzSzOr1sAAAAASUVORK5CYII=>
-
-[image15]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAUCAYAAAC07qxWAAAAm0lEQVR4XmNgGAW0AIxArADEAUBsB8SsKLJQABKcCsTLgTgEiOuAeC0QcyIrAoFyIP4JxGlALAzEulCMAVyB+C8Q/4fi3UAsiqICCagAcRkQX2GAKC5ClgS5AeSWW0AsBhUTBOLTQJwOUwQC4kB8G4jnMyAcbgDEFxggNsABKEgKGSAmzALihUB8EojtkRUhAw4glgRiAXSJAQYAfxYWCBmASZIAAAAASUVORK5CYII=>
-
-[image16]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAVCAYAAABc6S4mAAABbklEQVR4Xu2UzStEURjGH7GRr5LUlCJFsdUsTNnIggVb5i9QysLKUoq1kiympFlYKgszIyv5AyxEbJSRSJKNlPL1vN57Zu45Mo7rLiz86td8vGfmnPOc9x7gn79Gil7Qt5AP9Cp4/0JztNv8ICrL9JEmne+76Bk9oW1OzZt6ukePaYtd+iAL3c2oW/Clk17TdVrl1MzkT7TfLvkzBl3hpFsg49BzWKE1Ts2bRegKR2gisJ3O0RuaptWl0T/ERHALjSgTuAY9kwXaaAZHoVL+HdAOOqCtdsmfSvkLpoMkvkh81f9CLd2hr3TIqXnxXf8PQA9/FzrW0AuNdJ4O0uZQzaKH3tEN2PlLx0gk9/QI2lEGiXQTOqHs+hR6jhaysiLKd4/0+SX0TpLXZ3pOp6ExGZroPh0OPktsBVpXGvFL+ughynfSLPQZig2ZYAsaj+wsD41sCjHtQv5YHsIZukS36SqdCA+KgwZoI0hjfFr5O1Z6Sky60Cs5AAAAAElFTkSuQmCC>
-
-[image17]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAAVCAYAAAAaX42MAAAC8UlEQVR4Xu2XW4hNURzGP7nkmlwKIUN5IEJCbuUBJZFSKEnxYBIvSi5P8+KBUEQRJeRW4sElIZeU5M0DStQk8iQlPJDL95v/Xp2995wZ8zKnzjRf/Zoza62z9vpf9zpSt7rVra6keeaT+Zvx0gwvrChqifmtWMvf+2ZYYUWd6KD5aD6YMaW5JAy7ZL6aq6ZXcbp+NNCcN0fMdzOzON2iHqbR7DF/zI7idH1pgjll1ihSdUVxukUzFAbvNr/MguJ0fWmlInKzzA+1jl4/02RGm1vmnRmRX1BvajKLzSTz2ewrzEprFfMY3KwuUr80KqJG9C4oahY1mF0KAzG6y9RvX4XxjzL4jJEY2xBLWz5Xq9+epn9prFbiuTy/w0r1i4gq0U01SkRJZ4RD2qrfdeZMaawWGmzuqPpbpU01KQxLon6p40Vmv6JhIVKed3S1+j1ttpTGaqFp5onavygVRNpykSCtk6hPOjWG8SpKqla/0xWR5aZ2w2zMxkmx1eaa2aC4zeGk8eaiIiM2mXMqPnuyOWmOmaVmaDaO0/kOZzqkyLCd5q55r7g/jM3Wtqv55qYZlBvjHcy7mDRPjQsR+Wr1S2d/qIqXMey42ab4/l7FQXub7QpDXpk55oXCEDRb4SDSdIp5rdib/68rHIhWmWXZ56PqYGYtNF9UuT//NJuzOeoBz6X78WHzLVuX1lI3yfvrVezqc81zVeqcQ5EVOGKi4oBkBVkwJPubmiV7IZz6OJtn/VtFptA0iTBOYO6B4u5QU5W9zKGSAzDktipZwRjGJsOSqMU3iogi9mNfdFbRS/LZhsqZVRPlvUy9L1cYDIjUfKaIOqnL4WgyGJgXdfzUjFKkPimcnILhaT800oxTJbNYv1UR9U4XzeSKotOTtjx8qqJmuXefUPx8PKCICIYS8fLhiB41z140tWZVoo1xlxUGYjh3eZ7Lz9R7ih6Rb66dLmow3/TKYzihT278fxcUsoWsIXuS+B7ZwV55Dagy1kr/AE+xjHcBKUB/AAAAAElFTkSuQmCC>
-
-[image18]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACYAAAAVCAYAAAAq05ytAAABzUlEQVR4Xu2WPyhGURjGX/kThciAKJFFmFiUgZJYWZRBKTGYLAYbKSkGBhKDQUqS8qfEogyKssmiJFlktJA/z9N7T/d8x72fj27u8j31q+877z2dc973Oe+9Imml9b9qB0/g0+IVHIMS67nYtAo+QJcbiFPF4ALcgYrEULyqA89gG2Q5sVjVL+qtcTcQtxbAG2h1A3HK+OsWlDqxqJUhul6mGwjST/7KAdnuoOjtZZsJm+cqD6yAEzDnxAJl/DXmBkRPOAka3IAnWmDYHQwRbbIn6uNOJxYo9q8wf9WCNdHTuioARxI8L0g8OA+SkpL1L5aPqWdGjeiNXrADZsG5+L4sBxNgHwyIZpsqAjPgBlyCKVDoxULVBF7ku0+4CDd1D6q9MW50GYyKLjot/rxmcAqqvBgXty9SPjiUFLLbAR7Ffze+gwcP/jbjm+JvuA1cib8gy8Ly5IIDsAX6wDwYFD9jVKVodmusschE026ILmj7i9m9Fv0YCBOf4/OcF7m4MfNm4C1lBlrAEDgTtYVRvWj5jOjTdet/pGoU9dQIWBTtR7wA7IM9YEm0lOxR3ZJYyt+0lT+Jt9KUg5eBzdeIXuP3m70hjpWBXdHsJtUXTyxSgraDJfUAAAAASUVORK5CYII=>
-
-[image19]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAVCAYAAABc6S4mAAABf0lEQVR4Xu2UvytFYRjHv2IgPxZSokhRrDIQm4GB5Q74C5QyWC0WNgvJoCSDURhwM93uYFGGG1koJJJkkVJ+fZ/7nPfee17vPY7jDgaf+nR/PO95z/t+3+cc4J+/Rje9oh85PtEb7/sb3aGt5oKoLNBn2mn930LP6SltsGqhqaAJekJr/KU0a9DdDNqFsDTTW7pKi6yaufkL7fKXwjMEXeGYXSDD0HNYpCVWLTSz0BUO0DrPRjpN7+goLc6M/iEmgntoRMueK9AzmaFVZnAUgvJvgnbQEa31l9LU0yS0pWUeJ0H5C6aDJD4XfXSTltoFQ77+F8ponL5DJ3IxBT1DJ9/1fy/08PehYw3t0Ejn6QHy7w5t9IGuw5+/dIxc9EiPoR1liNEN6A176Bkc+cvKLpF990ifX0PfSfL5Si/oBDQmQzU9pP3eb4ltj5ZnRvySDppC9p0UmH8U5AZb0HhkZ7vQLhxHgXYhE8tDOEnn6DZdoiO5gwpBJbQRpDG+rPwTs2NPEOExxH4AAAAASUVORK5CYII=>
-
-[image20]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAVCAYAAAByrA+0AAAA30lEQVR4Xs3SsQtBURTH8SMMZCCDZJCymK2yGUkWym4yGVgtNguLf0IZrAaTv4J6SjajQRLf672re1+P2a8+yzn3dU6nJ/L3CSGNpL8RlCmenoGv9zUt3FHxN75lDgc5Xz0wCWyxRMRuBaeEC0bIoI4qouYjMw08sMECHeywRsx494naX33QFve8KmraEVn9SEfvvxJ7hQkO4q5oxdxf5+cR1P43se9fxhVdo/aJGu2Iff8xTiighp5uBI02a3HMUPR6kscZfV0Q90pD7MX9qGn03s0UwmbRi/pr1bR/zgtCeiYTjExrvQAAAABJRU5ErkJggg==>
-
-[image21]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAVCAYAAABCIB6VAAABTElEQVR4Xu2UO0sDURCFR7BQ0EYFCy2CXUoRGx9goaUp9QfYWNtEuzQWggjWliI2lgoiFv4JS8EiYhUEUQvFx3d27iW5SSSuRaoc+MiSM8zOnju7Zj11W3PwCN+BWxhLKlKtwKd5rX6vYTSpaNI+PEAVJpu8KDU4hWc4g/7UbtUQHMMhvMJMamfqg03YgS/YSu32moIjWDN/xNXUzjRt3ngbPmAhtdurZD7JLLxZ6zSDUIEJuIA7GG8s+E0VWIYi1GA3cc3WzX01vrec+erANIWmOTHPVCpA2byRmufOd8D8JjcBXauZmha8NLvOna+kKTVtzFATKgZJN/5XvlHKVzkvwZ75wUmKSjv+53y18IojSvlpM9RAKxaVK995OIfhhv+0w9plxRMPUNKTdMx3EZ6s/n14h43g6a27svr7fwAvoS7WXsJI8Hvqon4A/o5GcDOP9VsAAAAASUVORK5CYII=>
-
-[image22]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACMAAAAVCAYAAADM+lfpAAAB2ElEQVR4Xu2VzStFQRjGX/nIZ4iSKFGSFGIhsrgLiYWSLIgVC6VsbPAHWFqglCihKJSdWLllYWFlY6EUQmEnNj7iecyMM/c45Ya5q/vUr3Pfeefc887MMzMiccX1N7WD9ygZ1e841zJ4Ac2+9gRQBy5Aly/nRLngCJyDosjUlxZBi7/RhWrAA9gCSbqNz1qQrONp3c+5+kR5Ysxq4wxxNjJ0zCXK8dLuxI++gk5QCErAPJi0O8VCxi9v4Apcgjsdx8QjturBk0T6JQtsgDIdJ+q2n5Qinsd+JeMX+wwpALMgVcc9YNhLB4oDWQcd/kS04hmyJMHni1EmWAWl/oRPHMAhqPQnopXxy5moPwtSv6hZYuFGTWATLIBiMAi2wa2owVWLKn5N1KwOgBXxlj1QQX4x4pYeB/eg0WqvAnOi+k+J+hA1BGb0bxY+AlrBCWgAx6IK+ybukhvx7hx7J5FnK7cL0tRrn+K7j6JGGhJlWBbGAZnrgnG5qAI5U9wAXAU+/1X8eC8Ig2tQAfLBvkT6xfiRG8SJQuBU1MHIrc7dQ2/Q/Hu6jR5jGws8EIdXCEdOX3SLuqs4as4AfRQGE6BN92UROyBbx07Edc/TT1s8k8y5RDGfbsWB+gCurlkMWjVWdQAAAABJRU5ErkJggg==>
-
-[image23]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACMAAAAVCAYAAADM+lfpAAAB40lEQVR4Xu2VTSilURjH/5qhmcZnJjNCPoqyn1mYKEUTCxY2KLGwsBLZSCkW7Gby0ayUsGAxKQsUNpS9Uj5W8pFIko2U8vV/7nNe976n697r8lrdf/267z3P+3HOef7Pc4CYYnqdfpEj8hDAFTkx13dkkRQ5D7yHRsk1+WmNF5I9skuyrZgnSiRrZJt8dYd8moLuUo0d8EIF5JRMkDgr5kz0hpS4Q96oFrryNjtA1UN98498tGKeaBC68mqSacglfeSMNJIPT3d7KCcN59A0jRnGoR4aIMnOzV4rlF/yoJW0QTLcoaCS57/Ygy9RKL+InEqSFIaTGFx6kux2VHquv4g+kyVyTyqtWDB1Qd8XlcL1lzKosVfgXu138pcskApoOkfIPvR9MqksM9ZB6sgMwrSGYnJBpuH2i1SOpOWSbEEry5HslhhcvFZO/pME6GJWoe8UNUEXs0N+kznSb2IuyU2H8J9F0keOoWeU/N6SA9IO/Xig5KMywXXSQtLMeClZJknmvxwjVfDvagqJN7E31Q8yCT1QW82YFIDtl25oD/NE6WQT/jOqhzRAO/Ms1Bs50B37ROYRWRVGJUnZH9JMOskQtK+I34ahpu6FpuQb1EP5vic9VCp05YGSCYlfnEKIqAE+AketXIhmik5vAAAAAElFTkSuQmCC>
-
-[image24]: <data:image/png;base64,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>
-
-[image25]: <data:image/png;base64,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>
-
-[image26]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKgAAAAVCAYAAADSH6UfAAAFKUlEQVR4Xu2aechtUxjGH6Fcs2sO3S+hTFGGW6ZuhlBI+ANXFEkURUmZUtzMmeMa/kBIxjKUIQ7KXC5FUnKVIfwhovjD8P561+qsvc7e33f2Pt93ztnnO089nbPfPT/rWWu9a60tjR82ND5i/M24X7ZvPnC58UPj18Z3jAcnsbXG94xHGO8wrjF+ZXzL2DG+bbzQuESLB+iDTuiFRmiVxtCIWK5rJ/xeb9xUE4aNjc+ruUGP1OznHm/81rh9FvtTxfMukwvN84D1jc8ZbzeuE2KLAeiEXmiUx9AoItcVjW40vqAJq9SDGBRRVmn2c3MhY2wugwJaClqJbZPYpKOpQcFJxt+N+ySx1iM3KF3EFcbb5F3vjiG+m7yG3mB81Lh/2P5L3tIR3zwcm6JMyH4Mivkfk197gxAbBc6R63Om8Rrja8aTjQcZnzQ+pK5GWxuvM95kfFCuGTjWeH/gvvJr8v9S9b7bIAalQn9q3DKJDYQZ46l5cMhIDcp/DHFo2LeL8VV5AdxtPCDET1D3+LlaX4T8W262WEhcs8ygXxrPkGvysPEp43bJMaNArCiPy9MOWqfv5a0VwBR3hv/HyPNoWvy9jK+ra5Zlxg+My40XGE8zrhv2pYhmRKOoF/dHw9ygvxrPNZ4if4Y31a0UjbG7/AHfMP4jL4hRIjXZIcYv1K2V7OsYV8pbj5+Nq+UiU3D9GjSv6f20oOMEyiiag/dgABdbTeJpGWJieheM85GK703Li4HPV3VePUgLOi/AoCfKu4jvNJhBqc235MGaSE1GV7RWvQY9z7iRcYW82//JeFTYH8/dxriUkzKUCdl2g3bCL0gNijFpJdEGA3dUfG9a0/c1+8Bv5AaNiDcdxKAU8F15sCZSk+0kn/qhewJ0VWyzj7yUbUD3hljpuSvCb44yIRfKoBT6TPitAiahstVBvwZNj9vZ+K681dxb3rKyj0blpRAvw9SgCUjQyaF+kec8JPCHG581niUfDNG9U+D3yJN/8sN75aITv1X+DJeo11wMBjA4qczT6g4QuNe/8nz3QPlggfwT066Wm6wJ1pO/z8UqNym9F+YgH+wX9B4/Gj82ni5/vvicbBP/Rv5eVFxaULSjQjOgeiZsfxK4gzyn5Bq0pOnAEn3QCb3QjWsSizko9yJWpuu8YxwMWgUKdwsVk3gKn23ieeFvEvaNA2ipbpabPn3OJuZsAu5PqpNr1DqMs0HbjtykwzLnRKGOQRGZ3IlzUh4tn4fL4zCfX1tsiCZ9QFNzNkIdgzJCRuw4LxZJDkfulschI/K58F/LWBeMqn8wXqlmXW5+/7ZxINQxaBWmXXw1GDi8YtzVeLV6c9Ip5sDUoAuHaM5lYZvufmrSmogGZQqhqWijMijziGerOEXCOxxmvFZuhPSzLyat6WbZt0cSXwhgzhfVm3OOwqTMbJBq5dNAVXqgGc9HHC2H9ZwF8HkaK0jMYcVc4Q/jZ/K5xToYtkEZqD0h/6QrXRIFrM/fJzfCcvkc6hJ5YXD8jHEz+fr6nn7KvIPvW8nVc3NGYJiL5Kt4Cw3mY3lvGqF00r1KD+aQ+Y92aIiWrEi1GsM2aAT3XaOuQZkjZcI4FgRivyxf22eiP01jWA1ZlWxPMtCho6JBq/RAKzSLix2cg6Zo21pgkOPy4BCQG3Qr4+cqGrQjLwy+sskLpPXC94kyg1bpwQckHRUNyscmLIxMURO5QWM+nRs0rlPnBcK+WBCTjDKDVulxVfhNDYqmaRo1RZ+YGrQ/tMqg/wMv9qxKiI8ebwAAAABJRU5ErkJggg==>
-
-[image27]: <data:image/png;base64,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>
-
-[image28]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACsAAAAVCAYAAADfLRcdAAACgElEQVR4Xu2WPWgVQRSFj6igJCJqIARTRLERBBHRYEwghYY0WliopSii2KmFfwjPQApFAiEEQxQkiKSxsFDwr7C2TxlQiVipIGqh+HPOu3vdmd19bzeC8BAPfLx9c2dn79w5O7PAf/07aiNLso2tqE4yTlZmA3+iPvKW/EyYIx1Rj1h7yXdYX/0+I+uiHrEOk1OZti5ymUyTK2RTHC7XdfKGLJDuTMylpGbJR3KPLIvDOSk+QTYHbTvJUzJAtpKHsImfRUWrtJM7sOX6TLbH4bo00ElygfwgZ+JwoZTkDaSTkhXuk6NkadKmArxA4+fmtJHcJAdhs9wXh+vaBkv2PPlG+uNwobT8soFLy/8KtjKqqusi7LlVCoD9sIrtIF+Qv0kVqZH1sGWbh704zaR7bpENQdty2Oo9hiXuOgdLVr+lqpE9sGV7R0ajKHAIFleyL1HNr7vINZT7UONoPL2sg3EoL/erXipVS1W7i/QhPbAZa1AlXNWvl8hwtrFAvTC/amdQ5ZvK/boClvjzBF0rQSXaY13r11X8uobMoPkWKK2GbX0qlg6OUrlfJVVTVXVPqpKygKTJVPWr7qtlGzNSFafIGBZxYNRgg7vkV/l2kFxFOpBssoByv2rC8qo820ieqIrkW5jel6HfPQqkpdYmLyu45EftCEpK25Wrql/1Et6GjV0kTUYHwOnk2nWCHAj+57SbPCCrgjbtsdpGNOtwMFW8il+LjleXxjsCK4ZW6XXAezQYW0fdB6TfA1/JsSSmU+QJ0vNenvqU9PO+j8jaJB5K9pgkW7KBRH4o+Fgh+j4JV/ivSw/Tt0AzT7eMjiM+XltWRcdry0o+HUH58boo/QLEHnp19nfuZQAAAABJRU5ErkJggg==>
-
-[image29]: <data:image/png;base64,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>
-
-[image30]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEIAAAAVCAYAAADy3zinAAACdUlEQVR4Xu2XO2gVQRSGf1GDzzyMSRAFg6QRIjGIgiKmSUARQdRCkGDlAxGCgSgIEUFs0ikIIYjBQsSgNoKIihaK+GgS0EabYGNlaSHi4/9zdsLM7O51Lczl3twfPu7u7Myde86ex1ygpppqqmn+qp4MkDEyTNaEj+eH1pMpcowsIXvIR7LNn1TtWkSuk7vJtdNl8ogs9caqWhvIF3IuGj9AvpEt0XhKC0g72U92kcXB08pRL/mFtCP2kd/kSDQeSEZfI7fJIXKB3ENlhpEzOM8R8Xig3eQVaYLllRzygaz2J/0nqaJ//geU56tmVmZLhmYZXMgRevidHCfNZFNCUS0jC717XWusHBpEtsGFHNFHfsImiiekJZiRrwbYW/KL0GEy7t3PpfIMzhtPqYOcJe9hC+TZIuoiLxCmkdrXCe++lFbADjtFaUUYfbF2kh9IG+wcoe6RkoqhiqIOG9pAUp14h9AQbXyQ3Cf9ZAfMgCHyGJa7V2C1RpGg9vWAHNXiv0gpqAJdFB2OShXxtWSaXI3GZc9XsjEan1Eb+QT78e7LN5NJWIRIKp7qKKdhLfY8wsOKNvSdpo2eY24KbZb0Gy+R17C0ldQVJ2BNwD9kzUqLzsAiQGfym+QN6fHmbCdvYU6TZLhLG0XPM7I1uZfUp2/BvrtckgMekjuwCLpBXpJ1/qQs6Tyu/GuMH8ByzRmmdNAGykMp6+3HEVIuKZ1VwJVO+ixVVwpJjnCFpxMWcooSdQb39hV6p2B/dlyEdJO9tqw6pGKmmnCSjJKnZAQWDWq7arWqGzJcdUbheBGWPpV6TM+Vwmplci3j6rxny5MxJ39uRegPKFx1oW+law8AAAAASUVORK5CYII=>
-
-[image31]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEMAAAAVCAYAAAAdHVOZAAACfUlEQVR4Xu2WS4hOcRjGH7lEyH0k90lJcmsWCjG5b0iyEStqpuxQRNFXLGxmMYqFmRIb5ZKF3LIwUSQ1Y0HKZUEu2bCRWLg8z/f8T98538z5LpsZ33znqV99/f//M3Pe9zzv+/6BTJkyZcoU1zRyjJwjB8nM5Hb9aAu5RZaQKeQE+Um2xw/Vg0aSm+QbWRbWGsln8oJMDmt1ISXjOvlNmsPaDPKBvCVTw1qqhpA5ZBtZTYYndmtPSsgkOC5pM/lDOsmw6FBfUuBnyCWygxwn18io+KEallzxgDwNv0tKWXtEJsBZU1L6q7YmkjvkfRVoQlSiBvIQLo9uuJlGTknVYfKLtMDWWhSoRCNQGyW1lvwgOZR53w1ws/kbuAePo3KKXKQx9r9rLOwSxal4S2oeOUSewwk5kNzuU+rKj8mC4o0qJNvKjbogVcr4/JPpGgc7YBeSZXEBjk2V0EtqkGqUr+D6ktQ31Ghao0NBK8gV0gE3ob3w+PpCzpPFsEMuk5XkFHzRKdeEZdl1cOOulOX5J9Ol91DQ7+DkSWNIV1gvji0vfdnXcDDRSy8lz2CnRFpIzsJl0Ub2hHX90dPh93Q4QUfhhGyCZ/rssN+faiJfyUkU+oPi+UReImWiyEL7YSfo/i4bPSFr4oeo9eQ7uQhfYvQPlJirKFxvNRVmkRtkazgjuw6EFNc+eCLq46hcesgb+GOXlC4opWpRge2EbfaRzIfH7n0k+4XcoSbVGFsbSOljbIRLS24ZmtyuXs1wT1Gy1JE1PeaSVeRuWNsd1uSg22S0HhyM0pdXX1B221Ho0OojXeQIfGmTNIFy4fegleyl8VdsM5WXiFQrF7Be+gfwvHADv/PtHwAAAABJRU5ErkJggg==>
-
-[image32]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAF0AAAAVCAYAAAAkeuLCAAADiUlEQVR4Xu2XWahNURzG/zJkJmQIuYaUlEg8efBgTCQkU4aEFyUeyJRbUjxQppRElIzxIC4lrqF48EKU5OEmQxSeSMnw/fz3cvbZZ7j7uN247v7q1zl7nT2db631/dcyy5QpU6ZMmZqWWoq5oirRXk7txAJxWOwTE8zvk1Rnscb8vK2iT/7PzUuYNl3sFa/EJzE674zS6iIuiBVisNgmvoma6LegAeJhdF5bMVU8E2Nj5zQrYTomjDc3rRLTV4sT5qMYtRDbxQ+xIWprJY6I89H3oB3iqvnzm7UwqhLTj5sbvC7WNkZ8FtdFBzFIvLFcJwTNspTPokcZFf2jY246yfzCYjnW1FSp6TPFEzEx1sa13KNWdDTP+O9WaDqRRoctTLTniWlwUGwSr8VO8ynDRXxSIFr/PrtpqlLTiwk/MHN3dBzMLWV6sj1P9NhmMUy8N8+pkEdMqY/ROY2pIeKBeFEB839dmU4NNZ3iedu8SFI8EfcsZm4q05eaV9sZ5hU6bvA48dXys62UiKH2ibY29m/MkoaYThFdL56bD8wgPClmbirTg6i6daJvrG2V+Q0oDvVpnjgWO6ainzJ/ib+thpg+W9yxwjV+KXNLtReIwklVji9/+OSYyIn3cCkRS3RSUC9xz9Jdyyzpab6xSAvFLK3+1HQMrxHdomOeSbazJg8pkDQ3mF7vQC22/BkoXopDluuIfuaFZL+YbD4rRpqPcK6/JJaI5eKieBv9NoKLy4hOnybmVECazgwqZzodXmVuZFxE7knL3wzxTDZbRA7/vc58txoXAy/VQCXP6Z3q6DhsBh5brnCMErdEb3Pzn5r3NuIBN0WP6Bjx8OQL/S1hOmtsFgZJMUD470RhGFz8HzL8neUX7w/mMYyCR/ct1zHUr7OWf6+S4kasUrjBOXNziRYMRiGf2akhXoroIEIQU45RwYugEE31TrFGFLPntLlRmBpgWbwndh5x8MW8WIb3D5ujYsTX35h9RZwx3+ccFXfNB2VZkVO14rL5UrF71BYXGfrIciOFmUGPht5kRMfznBHPyK93iv0HIp6ILSIv9WayWJ4nhem10Sej4YD5kmmZGCpumHcIEUQ2EzvXRCexyLw+ZIpppfm0WSy6Jn4LYkSTX1vELvNpS4Fca742Z3pVm3cEuTbcvJM2iimWqUBs8wOstcuJnAybHb6HDGRKMarjYjWQXBFkkn4CY2fHh9YDtKQAAAAASUVORK5CYII=>
-
-[image33]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAF4AAAAVCAYAAADPTVnBAAADlklEQVR4Xu2YW4hNURzG/0K533OXO3khuSWUB7mUkEuImMglXlwe5FYjiQeE3PNAEkXxggZlXJLkRXl3SYRQwgO5fL/5r93e58w5Z86ZaZoZc776tc/ee5299/n+a31r7WNWVFFFFVVUUQ1fLUWJ6JB2PJd6iJ3itNglBqWerlATMU4cEcfFAtE6pUUjVCexUJwVX8QrczPz0VhxW0wSI8R18VdsNjcbNROHxR7RWwwW98Vz0Te0aZTC+NlitLhk+RvP6LgmVoim4Vhn8UR8F6PCsWHik7gl2oRjS8wLxAgoSjpn+RtPG9p+Ne/tkbaZm7op7A8V78Uz88KguaHNmbCfU+3EDNEn7JNRU80rG1W8oasQ45ubR0iZpbbfYm4q20jMGVFvJ4KOij/mBcgphtUx82q+FfvEFfMhw5aJhQdp6CrE+Ewiz/Hjt5iceqpCmD5NfBb7LQ/PpojtFucVQ4RioDHmkxJtaluLxesCeGqZVxnZVFPjWbmQ75k6Iv7wTB/EKdEl9XRmlZjP4LPMq5k0eaL4ZXGmZRPVru9LqJoY317cEect9+8klvdagZ2VJdFL0StxbI15plWVV+PNl1tR1tVHVdd4evdJcdDiJMglUuKH+ZKya9q5SqKKVJQMI8tQlGnEDzGUS4yImi6fWpibki/drPKQz6XqGB+ZvtXiRQZesPBAw81/N9tIXJ/7JJedWTVAvLPU2bq/eCNOWFwMCsSb3A3zyZc2zP4vRLl5AVqJ1eYPPME8E9dZfI1s4oVjfgGwPmednq9yGY/B3D9ZSOKTl6WN4XMkUiBKAK5JIrCNhNmYnk+Hrch3LlAa9rnRbkt9A+MY+UXus369ab52ZSK5a/FNRoqZ4oL5NVaJR+Y5WZfCHDoSb5jpOmCVf3+JeWTwneSkzqoFDxAd9aOYHvbRUvNrJTtsVpHvTAiPxWVxzzxmuifaEAXkOMWgF/QMx3mIMtE27JNrQ8RD8+rzvbrKfp7lgfhmbgawgMDMtYl2G8RPMS/sR3ERfScJyUBCIDrTRfOYXmk+QrgXb8lVdjRMKTc3lcmDXpzNqIHm0cKyiV6CGHrp+Y7h/M/RMe34/yhGRz8xJxC9hFapTPmeLnrtVYvbkHGlFk/A7HPD5eE8xcjrlbkxi4mQIbTMsv9lSlWZ2debt2fCJIY4fsi89++weHhxflH4XFQWYVJEVWYRQekxhPnke3LmZ2Xzv/zHUyv6BxuQwbELBrF0AAAAAElFTkSuQmCC>
-
-[image34]: <data:image/png;base64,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>
-
-[image35]: <data:image/png;base64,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>
-
-[image36]: <data:image/png;base64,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>
-
-[image37]: <data:image/png;base64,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>
-
-[image38]: <data:image/png;base64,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>
-
-[image39]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAAVCAYAAAAaX42MAAACUklEQVR4Xu2XTUhUURTHT2ihaB+SKGEfGEJYEUKgG9uIQi3c2CYoWuiivaBFKAjhSmjVKhQJF65cRmJCRgt3IaIbUbAIAsFatUm0/n/OXHr3zPPNfTOjSM4PfjC+M9y5591z7r2KlChxLLkAn8NzNvA/cgK+gN/gRRM7bGrhR7gL/2T8LTo392wF3hedd17chr8y8nMx4GTa4Af4zMRCuCea3Kh5Xik63g4clDyS5gBT8KvoIO1+ODVlsAN+gmPwvB8Ohu21BzttQDTJV/AnvGliOekRnRjfGt9otx8O5iR8AJfhEDzjh1NRAd/C7/CqiTk4T873iQ0kUQdn4CX4VHSAh943csMK6YVLsA9W+eG8aICbokkz+ThcwqyEYAbgo8xnNwATD4EryB76LLqyXOFiwTJmOdv+jdIv6eYrN0R7tzrzt0s46Uccp+G86ArUmFgxYBL79S9hD09KiorkarDp70SecbPipvUm8iyJYm1OlpD+5dG1Crdhs4nF0iX+ORc1qW/iiB4/fIm8wBRCSP/eFa2AcVhuYlmchdOwyTznRL/ABflX5mlg4rfgO9EqueaHg8nVv5zbHFyDV0wsFjZ73FbuEt6A9SaWlkY4IZo8X0Kay0HS+ctWHIE/YKsfyoY/yj7l8XHZxAhXflE06ULL0sFxWObDNrAPPOJmJbt/OffromW+DlsisVi4OfFW4vqUA3IAx0vR+6qL8zNX6FTkOwcJN7z34s9hS/T2xzs0n/P+/Fj0pZQ4DPhvJEs2xHw2wSMFjwve0l4HyptYiYPiLzjzf6bk3EG4AAAAAElFTkSuQmCC>
-
-[image40]: <data:image/png;base64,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>
-
-[image41]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGMAAAAVCAYAAABSQFBJAAAEdElEQVR4Xu2YW6hVVRSGf1FBSc0wUtE454QpQmEoKEriS4XR5SFFw0R9kArREMQrPggiZCBIRA8aHHywSKPLQ1A+nTIo0EdLEUOUIEpUlAIVuoyPsWZnrrn3WnvujW0U9g8/e60x51p7zHGdc0k99NBDDz30kI83jX8Y/4nI/S/Gv4rrw8bp4YH7HCOMC4zvGt83vmAcWZpRjbHGVcZDxn2qtsks4zvyeauND5SHW2OX3BEvJfIZxvPG68b5ydj9BhyxzfiNccA4yXhUbrTR0bxmmCJ/7qDcCS8aLxqfjicZlhmPGWfL571lPGXsiye1wnY1dwZ4TT72kXFUMtZtYFCMOCYdyMA8428qG/Ax4yXj0kiWgjV/YDxrnBzJyY4fjA8W94x9pXLGoO97xj2RrCXqnIGMsSHjuPJQ10FZRZdvNWyEXGA8DD81ko03njQOyg3XDET5VTWuH7v8bXymuMfZ54yP/zfDgW1xZjaqnIGCe4uxLYWMGvuI8Qnj8/JaGiKWdOQd04q5E+WLDwyLieVc5+KAXJefVY7SViCTvlSjM9BnSF5KHorkMTDyn2ruDHTBdoAs+9V4wbikkBEwJ4wvF/dZCM5Yo2EjkW47jTeMWzVcVzEedZEGHxbHYmlaYTMQnPqGPFqQ0XdWFnKiFNkd445ClgOaIU33yXSgBYLRq5yRymO0ckaI+tCTkEGy7Qt5EFdlXVMEZ+BFGlogKfy5fAeSvpCmny4iKBhnGBFMvY17DlH4sbG/uP+/gY7omuqb4wyim96ALShrASGgjkQyqkaQwyvGZ9Vou1rUlSm8TW3cr3ID55l0Ec2cAVCQzKC0gYXyTKpTkmwLWZpDymTV+wgISluqb44zALskDEtQgn55gMXO4L83ygN6kTwrGKeCUHGyUeUM8LDxR+NtuRED2nEGz/E8z6A0jojf1QzLVc7SVnxb1f2nyuhV8hTozHaWfsDcz+QlmLWGnkEGnDE+WtyTJavkJQ7HERBZqHNGUDgdb8cZNHm2faT7U/I6i6xbIKM/UaO+YW1pCcoBzoh3U6yJw2QKts3X5L0nC3XOGJCfyHMy4xVVv+dVecpiFBbSbaDvVflWNSBkfWxENip9xW/AJrnDkAMyZVDlcwblinKcgo3QaZX/txZVzpggP6UyxuEl7hkY9KZxTnGP8ijIXJySgjQlXXEsDu4E6HdL/j/tZhZfE/hvgiJgsfF3lYPsgHwNeyIZho6Dka8RbGPjLSvXOLY/kuG0dcYPlXFg5hCFMvx5ICl1ufjlnq3pCjV+wyEjvjN+L6/ZRDwRRI3kuU9V/i6DYjgUct0JKAW8O83IXBAkF42vG9cafzJuUFmfzfItN007AEMzd71xt9ypNOX4OezDZofsYw5fLo4bv5Z/TukKaJocAlGG7CADmn2uQPGcxl0HDlaUFBbaqUPZdZFhkOtcsC6eeU71H//C+9mAzFTnet51cEJni0cUU5q63bh7iEAU01fmymtwW58Feri7YCfBCZ4Peyt1D6XsvYZ/ATfoDgYgdgVAAAAAAElFTkSuQmCC>
-
-[image42]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHcAAAAVCAYAAAB8BXHbAAAElUlEQVR4Xu2ZWaiuUxjH/0KZ5wxRjplSZIzkygXJkOnokNwYbsiQMaGkTOcGUShcyJAMRZnKCUUpuTClXJAohYgLZPj/PN9z9vrWfr/vrHd/ex9n6/3Xv2+/633Xetd6/s96nme9WxowYMCAAQMGrC9cav5i/l2Q66/NP0d/P2zukR3+J9jcvNDcrmqfBvqsMh8y7zIPGL/9LzY2TzYfGPEsRb8aLWPVOF3xbG/cqBD2lKp9X/Nz80fzqOrecsMO5krzMcV6vjR3Kx+Ygm3N183bzK3MQ81PzDOLZzY17zNvMfcxLzJ/NT8y9yyeaxmrxgrzC/Pxqr0J16lbXHCe4t6T5ibVveUExD3NPMJ8Sv3ExT7vm9sXbdjlU3OX0fWJ5hvm7mufkM5X2O4RzdmuZawSOA39GWfRxaWNe2sUnrY+sZHCa/mdhB3NLevGdQAjtYqLCIhRG/ZIRdo6dXSdNkSIBOmMFMeuQ7jWsUqcba5WjFP3a8IkcTEq4YN7V4/ayCs7mwebJynyB89hZMIPY6T3ktMwYDKdo2yflvfwdlLGleoW+CDzZY2HvRb0EZd3fK/5hj1cEXZvH10TET40L177RIzPe/JdrWMlVijy8oGKMep+TUhxL9Cc0fG6G8yfzGsU4QEgxjOKgisnvZki2Wdxlk5yifnZqI08R84DLIK2383rR22TwHvvVsyhFHihwoI+4qbha8NOai9xnPmH+bzCRpP6dLWz7nvMozXnJHW/JqS4ryk8Jfm2+YLiBaVhATuqNlCG8DICEI7IJ2XOJjw9rfDMFtQCzyIs6CNurqk2bJcgJZjzoxovRvuMRYF1lWK9iyJuV1i+1vzLvFPjBRV9agN1iQvYqSySUA6OUez02mGmIQXmaDaLsKCPuKSeVkFKIM635glFW+tYrI11UlmDJREX7GR+bP6mECXRR1z60Z8+CIqw5VitIK99Y96kfo5Ro4+4teHX1Q7YqR8oCqUSk/qU7WygOxTRMrFk4lIErdH8+33Epeh6xXxPca6jouw63E8D/V419zNv1vwc3Ad9xN1bsQNrw6YgpKcSCPuO4hsBQCyORNQqLWNRrJIOvyqIQ2NXahSu+fjUjGni7qUow1t27hmaPM65iiLsWUWh1QcpbIZiQvQsAk8Tl7F5TxaQ6dykAoqiBOEWY5dhl36sr0wZRD7ql63Vb6wSS7JztzGfGN27X+M5F4F+Ng8ZXWcBwbOIXCMLKxwFh2kFwr6k+Tl2FoExEvPo+qy6WrGGW4s2dh47JufN+zgiEokyL+5qvmX+oPFd953idJG2axmrRp6X0aJ5rWxvXs5ikjk5frnmKHOO4nxbAm8i/Lyr8Ew89jJFeKHfcxr/uMCkcBDYOsEtFEVULWyCOV1uHlvf6ECGuzyuQSIJRivD3BWKXURBlMCRHjTfVHzjRQzqEBwvkRukixSUiZaxEtiPr2nMp9SnV1ieBeQSDIehmTg7tAw5CQRdaCG1IYD576/4Z8DxmgvbC8FijvWfgdL/RcUuJwwtpJAasIHiXkVePkyRw7q+nQ5YpqAQ4AsXhcZKtefaATPiH6+5RjZLN764AAAAAElFTkSuQmCC>
-
-[image43]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACIAAAAVCAYAAAAjODzXAAAB6ElEQVR4Xu2VyytFURSHlzzyDFGSJGaKvDIgQwZmYqKQIclIiWRqopRHilKSTCQz8gplIv4GeSQDZsrEI34/a29nn+vg0j0zX33du/c+j73XXmsfkX/++R3N8DVKB8w9obIEn2BDRH8crIaXsDViLOZkw1N4AQv8Qx8swMbIzlhTAe/hGkwwffythImmPWWuC5UO0RwYcvoYGUYhzbS5LVnecDjwhc+wBebDIjgPx9yLwsbmxwu8hlfw1rRDzwmXGvgg/vzIgKuwxLTjTV80pIpeb2HV2e39Fpsf7hmRB2dgsmm3wz5v+Esy4Zbo4ix1cAOmO32f4GwXJfj8sPABy7A4ciAAVtURzHX6uMBppx2IzY8z0SgE0SkaHU6aMOxtcB12wXrRyQ7CHdEcY6kzEvw9h4eiE0qSLwjKDwv3dRjeiT6U8JpZ2C86sRHx38uV95j/hJE5gKVOnw9Ww4143xC3YuijM8Y9T9Hb3id0Il70+GKbW4zuPqw1bcLt3pboEz1qeOCtiEaD27EpXm5x1Vy9mx+Mzo/58Rc4EXv6lsFj0Sixqlh9nCQ/CaywHNFt44lcCLv1tthQLvrwXjgH9+C4aDSa4K5o3lSJRm0STsBR0dKOKe7hxtW7lcAEtx9JwsnwWltxPt4ASlxcujfpFTAAAAAASUVORK5CYII=>
-
-[image44]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAVCAYAAAA98QxkAAACNklEQVR4Xu2WPWhUQRRGb0BBwRDUgKABo4VipwQLf0mhhUWCoETQdDaWkiaJ1YJYKBqwCsRKJKRJqSIqxFJIlUIFISCiWIWAqKBi4nd25rJvZll3X1QQ2QOHt5kZNt+7c9+bNWvT5v9hozwvp+QNuTedXhOH5Qe5Gn0hu5MVKSflDwtruT6VW5MVkS75RF6Vm+R++VKeKS76DW7K9/Kd7MnmHILNyI9yVq5Lp1NG5bzcXBi7IF/JbYWxtUAB7snb8rPsS6erdMhLclyuyJF0OoWQhL2bjR+Un+RgNl6W3fKOHLKw1QPpdJUDFgKPye/yaDqdsk8uWX1gKkFFrmXjZeGGqRwF+GL11ePZqcgd8oFctCa76sEaBc7Hy1KRJ6xWmLwA5yzME/iNtdC/bBFblQf7E4G9f3nQqBrVm7bQs9Br4fkhIKGb9i+csr8X2Pt3g4Xwz6J8JiRhe8PS6uem/QuNgjUaL4P3L1BVqus9SkVpB+CGWupfoAq83PNgHvhKNl6GioVgDv1LH/fL6xYeOKBleEc37V/wreIOuVOHf/QtXh0OmO1W60FYL3fGaxG+l4OAgjj0J28KgvEqc1ruX2dYvpW74t8E4tR7biEkcBItyK/yUByDWxaegUphDI7I+7KzMOYPOG1SvGkq31L/OlRnUs7J0xbCcu5zRDtU7KF8baGizmULO+HH+DG5bLXfD8xdjHO02WOr/T6YsHA4Fdc+klvi/C/hjvfIs/K41W9xmzb/Ij8BafF3PxAS2vUAAAAASUVORK5CYII=>
+> 86. Damage per second/Melee \- Old School RuneScape Wiki (raw source; community-maintained), [https://oldschool.runescape.wiki/w/Damage_per_second/Melee?action=raw](https://oldschool.runescape.wiki/w/Damage_per_second/Melee?action=raw)
+> 87. Sailing is OUT TODAY! \- Old School RuneScape, [https://secure.runescape.com/m=news/sailing-is-out-today?oldschool=1](https://secure.runescape.com/m=news/sailing-is-out-today?oldschool=1)
+> 88. Quest Month Kick Off, TFA Tweaks & More \- Old School RuneScape, [https://secure.runescape.com/m=news/quest-month-kick-off-tfa-tweaks--more?oldschool=1](https://secure.runescape.com/m=news/quest-month-kick-off-tfa-tweaks--more?oldschool=1)
+> 89. Varlamore: The Final Dawn \- Jagex, [https://www.jagex.com/news/witness-the-epic-conclusion-to-old-school-runescape-s-fan-favourite-varlamore-content-with-varlamore-the-final-dawn-available-today](https://www.jagex.com/news/witness-the-epic-conclusion-to-old-school-runescape-s-fan-favourite-varlamore-content-with-varlamore-the-final-dawn-available-today)

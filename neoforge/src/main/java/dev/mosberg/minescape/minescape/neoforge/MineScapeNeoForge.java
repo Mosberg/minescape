@@ -1,12 +1,21 @@
 package dev.mosberg.minescape.minescape.neoforge;
 
+import java.util.function.Consumer;
+
+import org.jspecify.annotations.NonNull;
+
 import com.mojang.serialization.Codec;
+
 import dev.mosberg.minescape.minescape.CommonClass;
 import dev.mosberg.minescape.minescape.Constants;
 import dev.mosberg.minescape.minescape.content.IContentRegistrar;
 import dev.mosberg.minescape.minescape.content.ModContent;
 import dev.mosberg.minescape.minescape.neoforge.network.MineScapeNetworking;
+import dev.mosberg.minescape.minescape.rpg.FletchingRecipes;
+import dev.mosberg.minescape.minescape.rpg.MeleeCombatRules;
+import dev.mosberg.minescape.minescape.rpg.MeleeCombatState;
 import dev.mosberg.minescape.minescape.rpg.PlayerSkillsData;
+import dev.mosberg.minescape.minescape.rpg.SlayerTaskCatalog;
 import dev.mosberg.minescape.minescape.rpg.Skill;
 import dev.mosberg.minescape.minescape.rpg.SpellType;
 import net.minecraft.core.BlockPos;
@@ -17,18 +26,22 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.equipment.ArmorMaterials;
 import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -44,63 +57,169 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
-import net.neoforged.neoforge.event.entity.player.ItemPickupEvent;
+import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
-import net.neoforged.neoforge.event.level.block.RightClickBlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
-import org.jspecify.annotations.NonNull;
-
-import java.util.function.Consumer;
 
 @Mod(Constants.MOD_ID)
 public final class MineScapeNeoForge {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Constants.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Constants.MOD_ID);
-    private static final DeferredRegister<CreativeModeTab> TABS =
-        DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Constants.MOD_ID);
-    private static final DeferredRegister<Consumer<GameTestHelper>> TEST_FUNCTIONS =
-        DeferredRegister.create(BuiltInRegistries.TEST_FUNCTION, Constants.MOD_ID);
-    private static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
-        DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, Constants.MOD_ID);
+    private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB,
+            Constants.MOD_ID);
+    private static final DeferredRegister<Consumer<GameTestHelper>> TEST_FUNCTIONS = DeferredRegister
+            .create(BuiltInRegistries.TEST_FUNCTION, Constants.MOD_ID);
+    private static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister
+            .create(NeoForgeRegistries.ATTACHMENT_TYPES, Constants.MOD_ID);
 
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<String>> SKILLS_DATA =
-        ATTACHMENT_TYPES.register("skills_data", () ->
-            AttachmentType.builder(() -> new PlayerSkillsData().serialize())
-                .serialize(Codec.STRING.fieldOf("skills_data"))
-                .copyOnDeath()
-                .build());
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<String>> SKILLS_DATA = ATTACHMENT_TYPES
+            .register("skills_data", () -> AttachmentType.builder(() -> new PlayerSkillsData().serialize())
+                    .serialize(Codec.STRING.fieldOf("skills_data"))
+                    .copyOnDeath()
+                    .build());
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<MeleeCombatState>> MELEE_COMBAT_STATE =
+            ATTACHMENT_TYPES.register("melee_combat_state",
+                    () -> AttachmentType.builder(MeleeCombatState::new).build());
 
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MINESCAPE_TAB =
-        TABS.register("minescape_tab", () -> CreativeModeTab.builder()
-            .title(Component.translatable("itemGroup.minescape"))
-            .icon(() -> new ItemStack(MineScapeNeoForgeGameplay.item("rune_scimitar")))
-            .displayItems((params, output) -> {
-                for (String itemId : ModContent.ALL_ITEM_IDS) {
-                    output.accept(MineScapeNeoForgeGameplay.item(itemId));
-                }
-            })
-            .build());
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MINESCAPE_TAB = TABS.register("minescape_tab",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.minescape"))
+                    .icon(() -> new ItemStack(MineScapeNeoForgeGameplay.item("rune_scimitar")))
+                    .displayItems((params, output) -> {
+                        for (String itemId : ModContent.ALL_ITEM_IDS) {
+                            output.accept(MineScapeNeoForgeGameplay.item(itemId));
+                        }
+                    })
+                    .build());
 
-    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> MINESCAPE_ALTAR_AND_ORES =
-        TEST_FUNCTIONS.register("minescape_altar_and_ores", () -> (Consumer<GameTestHelper>) helper -> {
-            BlockPos pos = new BlockPos(1, 1, 1);
-            helper.setBlock(pos, MineScapeNeoForgeGameplay.block("prayer_altar"));
-            helper.assertTrue(
-                helper.getBlockState(pos).getLightEmission(helper.getLevel(), helper.absolutePos(pos)) >= 8,
-                "Prayer Altar must emit light level 8 or higher");
-            PlayerSkillsData data = new PlayerSkillsData();
-            data.addXp(Skill.MINING, 100);
-            helper.assertTrue(data.getLevel(Skill.MINING) == 2, "100 Mining XP should reach level 2");
-            helper.succeed();
-        });
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> MINESCAPE_ALTAR_AND_ORES = TEST_FUNCTIONS
+            .register("minescape_altar_and_ores", () -> (Consumer<GameTestHelper>) helper -> {
+                BlockPos pos = new BlockPos(1, 1, 1);
+                helper.setBlock(pos, MineScapeNeoForgeGameplay.block("prayer_altar"));
+                helper.assertTrue(
+                        helper.getBlockState(pos).getLightEmission(helper.getLevel(), helper.absolutePos(pos)) >= 8,
+                        "Prayer Altar must emit light level 8 or higher");
+                Item bow = MineScapeNeoForgeGameplay.item("magic_shortbow");
+                Item arrow = MineScapeNeoForgeGameplay.item("rune_arrows");
+                helper.assertTrue(bow instanceof BowItem && new ItemStack(bow).getMaxDamage() == 384,
+                        "MineScape bows must be durable vanilla BowItems");
+                helper.assertTrue(arrow instanceof ArrowItem, "MineScape arrows must be vanilla ArrowItems");
+                helper.assertTrue(new ItemStack(arrow).is(ItemTags.ARROWS),
+                        "MineScape arrows must be accepted by vanilla bows");
+                PlayerSkillsData data = new PlayerSkillsData();
+                data.addXp(Skill.MINING, 100);
+                helper.assertTrue(data.getLevel(Skill.MINING) == 2, "100 Mining XP should reach level 2");
+                helper.succeed();
+            });
+
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> MINESCAPE_FLETCHING = TEST_FUNCTIONS
+            .register("minescape_fletching", () -> (Consumer<GameTestHelper>) helper -> {
+                Player player = helper.makeMockServerPlayer(GameType.SURVIVAL);
+                PlayerSkillsData data = new PlayerSkillsData();
+                Item oakLogs = MineScapeNeoForgeGameplay.item("oak_logs");
+                Item logs = MineScapeNeoForgeGameplay.item("logs");
+                Item bowString = MineScapeNeoForgeGameplay.item("bow_string");
+                Item arrowShafts = MineScapeNeoForgeGameplay.item("arrow_shafts");
+                Item feathers = MineScapeNeoForgeGameplay.item("feathers");
+
+                player.getInventory().add(new ItemStack(oakLogs));
+                player.getInventory().add(new ItemStack(bowString));
+                MineScapeNeoForgeGameplay.FletchingResult underLevel =
+                        MineScapeNeoForgeGameplay.craftFletching(
+                                player.getInventory(), data, "oak_shortbow", FletchingRecipes.Category.BOWS);
+                helper.assertTrue(
+                        underLevel.failure() == MineScapeNeoForgeGameplay.FletchingFailure.LEVEL_TOO_LOW
+                                && inventoryCount(player, oakLogs) == 1
+                                && inventoryCount(player, bowString) == 1
+                                && data.getXp(Skill.FLETCHING) == 0,
+                        "A player below the recipe level must keep the required materials");
+
+                MineScapeNeoForgeGameplay.FletchingResult wrongCategory =
+                        MineScapeNeoForgeGameplay.craftFletching(
+                                player.getInventory(), data, "shortbow", FletchingRecipes.Category.ARROWS);
+                helper.assertTrue(
+                        wrongCategory.failure() == MineScapeNeoForgeGameplay.FletchingFailure.WRONG_CATEGORY
+                                && inventoryCount(player, oakLogs) == 1
+                                && data.getXp(Skill.FLETCHING) == 0,
+                        "A recipe submitted to the wrong category must not consume materials");
+
+                MineScapeNeoForgeGameplay.FletchingResult missingMaterials =
+                        MineScapeNeoForgeGameplay.craftFletching(
+                                player.getInventory(), data, "shortbow", FletchingRecipes.Category.BOWS);
+                helper.assertTrue(
+                        missingMaterials.failure() == MineScapeNeoForgeGameplay.FletchingFailure.MISSING_MATERIALS
+                                && inventoryCount(player, oakLogs) == 1
+                                && inventoryCount(player, bowString) == 1
+                                && data.getXp(Skill.FLETCHING) == 0,
+                        "A recipe missing materials must not consume the materials it does have");
+
+                player.getInventory().add(new ItemStack(logs));
+                MineScapeNeoForgeGameplay.FletchingResult shortbow =
+                        MineScapeNeoForgeGameplay.craftFletching(
+                                player.getInventory(), data, "shortbow", FletchingRecipes.Category.BOWS);
+                helper.assertTrue(
+                        shortbow.succeeded()
+                                && inventoryCount(player, logs) == 0
+                                && inventoryCount(player, bowString) == 0
+                                && inventoryCount(player, MineScapeNeoForgeGameplay.item("shortbow")) == 1
+                                && data.getXp(Skill.FLETCHING) == 8,
+                        "A valid shortbow action must consume inputs, create output, and award XP");
+
+                player.getInventory().add(new ItemStack(arrowShafts, 15));
+                player.getInventory().add(new ItemStack(feathers, 15));
+                MineScapeNeoForgeGameplay.FletchingResult arrows =
+                        MineScapeNeoForgeGameplay.craftFletching(
+                                player.getInventory(), data, "bronze_arrows", FletchingRecipes.Category.ARROWS);
+                helper.assertTrue(
+                        arrows.succeeded()
+                                && inventoryCount(player, arrowShafts) == 0
+                                && inventoryCount(player, feathers) == 0
+                                && inventoryCount(player, MineScapeNeoForgeGameplay.item("bronze_arrows")) == 15
+                                && data.getXp(Skill.FLETCHING) == 68,
+                        "A valid arrow action must consume materials, create a batch, and award XP");
+                helper.succeed();
+            });
+
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> MINESCAPE_PLAYER_STATE =
+            TEST_FUNCTIONS.register("minescape_player_state", () -> (Consumer<GameTestHelper>) helper -> {
+                Player player = helper.makeMockServerPlayer(GameType.SURVIVAL);
+                PlayerSkillsData data = new PlayerSkillsData();
+                helper.assertTrue(
+                        data.assignSlayerTask(SlayerTaskCatalog.find("zombie").orElseThrow()),
+                        "A level-1 player must be able to accept a zombie Slayer task");
+                player.setData(SKILLS_DATA.get(), data.serialize());
+                PlayerSkillsData restored = PlayerSkillsData.deserialize(player.getData(SKILLS_DATA.get()));
+                helper.assertTrue(
+                        "zombie".equals(restored.getSlayerTaskId()) && restored.getSlayerTaskRemaining() == 10,
+                        "NeoForge player attachments must persist Slayer task progress");
+
+                MeleeCombatState combatState = player.getData(MELEE_COMBAT_STATE.get());
+                helper.assertTrue(
+                        combatState.tryStartAttack(100, MeleeCombatRules.ATTACK_COOLDOWN_TICKS)
+                                && !combatState.tryStartAttack(111, MeleeCombatRules.ATTACK_COOLDOWN_TICKS),
+                        "NeoForge player attachments must enforce melee cooldowns");
+                helper.succeed();
+            });
+
+    private static int inventoryCount(Player player, Item item) {
+        int total = 0;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = player.getInventory().getItem(slot);
+            if (stack.is(item)) {
+                total += stack.getCount();
+            }
+        }
+        return total;
+    }
 
     private static ToolMaterial tierForIndex(int tierIndex) {
         return switch (tierIndex) {
@@ -119,65 +238,75 @@ public final class MineScapeNeoForge {
             @Override
             public void registerOreVein(String name, float strength, int requiredMiningLevel) {
                 DeferredBlock<Block> block = BLOCKS.register(name, () -> new Block(
-                    BlockBehaviour.Properties.of()
-                        .setId(ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
-                        .strength(strength, 6.0f)
-                        .requiresCorrectToolForDrops()
-                        .sound(SoundType.STONE)));
+                        BlockBehaviour.Properties.of()
+                                .setId(ResourceKey.create(Registries.BLOCK,
+                                        Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
+                                .strength(strength, 6.0f)
+                                .requiresCorrectToolForDrops()
+                                .sound(SoundType.STONE)));
                 ITEMS.register(name, () -> new BlockItem(block.get(),
-                    new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))));
+                        new Item.Properties().setId(ResourceKey.create(Registries.ITEM,
+                                Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))));
             }
 
             @Override
             public void registerFunctionalBlock(String name, float strength, int lightLevel) {
                 DeferredBlock<Block> block = BLOCKS.register(name, () -> {
                     BlockBehaviour.Properties props = BlockBehaviour.Properties.of()
-                        .setId(ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
-                        .strength(strength, 8.0f)
-                        .sound(SoundType.STONE);
+                            .setId(ResourceKey.create(Registries.BLOCK,
+                                    Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
+                            .strength(strength, 8.0f)
+                            .sound(SoundType.STONE);
                     if (lightLevel > 0) {
                         props = props.lightLevel(state -> lightLevel);
                     }
                     return new Block(props) {
                         @Override
                         protected @NonNull InteractionResult useWithoutItem(
-                            @NonNull BlockState state,
-                            @NonNull Level level,
-                            @NonNull BlockPos pos,
-                            @NonNull Player player,
-                            @NonNull BlockHitResult hit
-                        ) {
+                                @NonNull BlockState state,
+                                @NonNull Level level,
+                                @NonNull BlockPos pos,
+                                @NonNull Player player,
+                                @NonNull BlockHitResult hit) {
                             if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
                                 return InteractionResult.SUCCESS;
                             }
                             switch (name) {
                                 case "prayer_altar" -> MineScapeNeoForgeGameplay.usePrayerAltar(serverPlayer, pos);
                                 case "lumbridge_lodestone" -> MineScapeNeoForgeGameplay.useLodestone(serverPlayer, pos);
-                                case "runescape_anvil" -> MineScapeNeoForgeGameplay.useAnvil(serverPlayer, InteractionHand.MAIN_HAND, pos);
-                                default -> {}
+                                case "runescape_anvil" ->
+                                    MineScapeNeoForgeGameplay.useAnvil(serverPlayer, InteractionHand.MAIN_HAND, pos);
+                                case "fletching_table" ->
+                                    MineScapeNeoForgeGameplay.openFletchingTable(serverPlayer);
+                                default -> {
+                                }
                             }
                             return InteractionResult.CONSUME;
                         }
                     };
                 });
                 ITEMS.register(name, () -> new BlockItem(block.get(),
-                    new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))));
+                        new Item.Properties().setId(ResourceKey.create(Registries.ITEM,
+                                Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))));
             }
 
             @Override
             public void registerSimpleItem(String name, int maxStackSize) {
                 ITEMS.register(name, () -> new Item(new Item.Properties()
-                    .setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
-                    .stacksTo(maxStackSize)));
+                        .setId(ResourceKey.create(Registries.ITEM,
+                                Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
+                        .stacksTo(maxStackSize)));
             }
 
             @Override
             public void registerCoins(String name) {
                 ITEMS.register(name, () -> new Item(new Item.Properties()
-                    .setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
-                    .stacksTo(64)) {
+                        .setId(ResourceKey.create(Registries.ITEM,
+                                Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
+                        .stacksTo(64)) {
                     @Override
-                    public @NonNull InteractionResult use(@NonNull Level level, @NonNull Player player, @NonNull InteractionHand hand) {
+                    public @NonNull InteractionResult use(@NonNull Level level, @NonNull Player player,
+                            @NonNull InteractionHand hand) {
                         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
                             MineScapeNeoForgeGameplay.depositCoins(serverPlayer, hand);
                         }
@@ -189,10 +318,12 @@ public final class MineScapeNeoForge {
             @Override
             public void registerBones(String name, int prayerXp) {
                 ITEMS.register(name, () -> new Item(new Item.Properties()
-                    .setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
-                    .stacksTo(64)) {
+                        .setId(ResourceKey.create(Registries.ITEM,
+                                Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
+                        .stacksTo(64)) {
                     @Override
-                    public @NonNull InteractionResult use(@NonNull Level level, @NonNull Player player, @NonNull InteractionHand hand) {
+                    public @NonNull InteractionResult use(@NonNull Level level, @NonNull Player player,
+                            @NonNull InteractionHand hand) {
                         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
                             MineScapeNeoForgeGameplay.buryBones(serverPlayer, hand, prayerXp);
                         }
@@ -204,16 +335,18 @@ public final class MineScapeNeoForge {
             @Override
             public void registerFood(String name, int nutrition, float saturation, float healHp) {
                 FoodProperties food = new FoodProperties.Builder()
-                    .nutrition(nutrition)
-                    .saturationModifier(saturation)
-                    .alwaysEdible()
-                    .build();
+                        .nutrition(nutrition)
+                        .saturationModifier(saturation)
+                        .alwaysEdible()
+                        .build();
                 ITEMS.register(name, () -> new Item(new Item.Properties()
-                    .setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
-                    .stacksTo(16)
-                    .food(food)) {
+                        .setId(ResourceKey.create(Registries.ITEM,
+                                Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
+                        .stacksTo(16)
+                        .food(food)) {
                     @Override
-                    public @NonNull InteractionResult use(@NonNull Level level, @NonNull Player player, @NonNull InteractionHand hand) {
+                    public @NonNull InteractionResult use(@NonNull Level level, @NonNull Player player,
+                            @NonNull InteractionHand hand) {
                         ItemStack stack = player.getItemInHand(hand);
                         if (player.getHealth() < player.getMaxHealth()) {
                             if (!level.isClientSide()) {
@@ -228,19 +361,22 @@ public final class MineScapeNeoForge {
             }
 
             @Override
-            public void registerScimitar(String name, int tierIndex, float attackDamage, float attackSpeed, int requiredAttackLevel) {
+            public void registerScimitar(String name, int tierIndex, float attackDamage, float attackSpeed,
+                    int requiredAttackLevel) {
                 ITEMS.register(name, () -> new Item(new Item.Properties()
-                    .setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
-                    .stacksTo(1)
-                    .sword(tierForIndex(tierIndex), attackDamage, attackSpeed)));
+                        .setId(ResourceKey.create(Registries.ITEM,
+                                Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
+                        .stacksTo(1)
+                        .sword(tierForIndex(tierIndex), attackDamage, attackSpeed)));
             }
 
             @Override
             public void registerPickaxe(String name, int tierIndex, float attackDamage, float attackSpeed) {
                 ITEMS.register(name, () -> new Item(new Item.Properties()
-                    .setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
-                    .stacksTo(1)
-                    .pickaxe(tierForIndex(tierIndex), attackDamage, attackSpeed)));
+                        .setId(ResourceKey.create(Registries.ITEM,
+                                Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
+                        .stacksTo(1)
+                        .pickaxe(tierForIndex(tierIndex), attackDamage, attackSpeed)));
             }
 
             @Override
@@ -252,22 +388,26 @@ public final class MineScapeNeoForge {
                     default -> ArmorType.BOOTS;
                 };
                 ITEMS.register(name, () -> new Item(new Item.Properties()
-                    .setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
-                    .stacksTo(1)
-                    .humanoidArmor(ArmorMaterials.DIAMOND, armorType)));
+                        .setId(ResourceKey.create(Registries.ITEM,
+                                Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
+                        .stacksTo(1)
+                        .humanoidArmor(ArmorMaterials.DIAMOND, armorType)));
             }
 
             @Override
             public void registerSpellbook(String name) {
                 ITEMS.register(name, () -> new Item(new Item.Properties()
-                    .setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
-                    .stacksTo(1)) {
+                        .setId(ResourceKey.create(Registries.ITEM,
+                                Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
+                        .stacksTo(1)) {
                     @Override
-                    public @NonNull InteractionResult use(@NonNull Level level, @NonNull Player player, @NonNull InteractionHand hand) {
+                    public @NonNull InteractionResult use(@NonNull Level level, @NonNull Player player,
+                            @NonNull InteractionHand hand) {
                         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
                             SpellType spell = player.isShiftKeyDown() ? SpellType.HIGH_ALCHEMY : SpellType.FIRE_STRIKE;
                             if (spell == SpellType.FIRE_STRIKE
-                                && MineScapeNeoForgeGameplay.getSkills(serverPlayer).getLevel(Skill.MAGIC) < SpellType.FIRE_STRIKE.requiredLevel()) {
+                                    && MineScapeNeoForgeGameplay.getSkills(serverPlayer)
+                                            .getLevel(Skill.MAGIC) < SpellType.FIRE_STRIKE.requiredLevel()) {
                                 spell = SpellType.WIND_STRIKE;
                             }
                             MineScapeNeoForgeGameplay.castSpell(serverPlayer, spell);
@@ -280,16 +420,34 @@ public final class MineScapeNeoForge {
             @Override
             public void registerFireStaff(String name) {
                 ITEMS.register(name, () -> new Item(new Item.Properties()
-                    .setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
-                    .stacksTo(1)
-                    .sword(ToolMaterial.COPPER, 2.0f, -2.4f)));
+                        .setId(ResourceKey.create(Registries.ITEM,
+                                Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
+                        .stacksTo(1)
+                        .sword(ToolMaterial.COPPER, 2.0f, -2.4f)));
+            }
+
+            @Override
+            public void registerBow(String name, int maxStackSize, int requiredFletchingLevel) {
+                ITEMS.register(name, () -> new MineScapeBowItem(new Item.Properties()
+                        .setId(ResourceKey.create(Registries.ITEM,
+                                Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
+                        .stacksTo(maxStackSize)
+                        .durability(384), requiredFletchingLevel));
+            }
+
+            @Override
+            public void registerArrow(String name, int maxStackSize, int requiredFletchingLevel) {
+                ITEMS.register(name, () -> new MineScapeArrowItem(new Item.Properties()
+                        .setId(ResourceKey.create(Registries.ITEM,
+                                Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
+                        .stacksTo(maxStackSize)));
             }
         });
 
-        modEventBus.addListener(GatherDataEvent.Client.class, event ->
-            event.createProvider(MineScapeLanguageProvider::new));
+        modEventBus.addListener(GatherDataEvent.Client.class,
+                event -> event.createProvider(MineScapeLanguageProvider::new));
         modEventBus.addListener(RegisterPayloadHandlersEvent.class,
-            MineScapeNetworking::register);
+                MineScapeNetworking::register);
 
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
@@ -297,8 +455,8 @@ public final class MineScapeNeoForge {
         TEST_FUNCTIONS.register(modEventBus);
         ATTACHMENT_TYPES.register(modEventBus);
 
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) ->
-            MineScapeNeoForgeGameplay.onServerTick(event.getServer()));
+        NeoForge.EVENT_BUS
+                .addListener((ServerTickEvent.Post event) -> MineScapeNeoForgeGameplay.onServerTick(event.getServer()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer serverPlayer) {
                 MineScapeNetworking.sendSkills(serverPlayer, MineScapeNeoForgeGameplay.getSkills(serverPlayer));
@@ -318,38 +476,26 @@ public final class MineScapeNeoForge {
                 }
             }
         });
-        // Firemaking: right-click with flint and steel on logs
-        NeoForge.EVENT_BUS.addListener((RightClickBlockEvent.Pre event) -> {
-            if (event.getPlayer() instanceof ServerPlayer serverPlayer && !event.getWorld().isClientSide()) {
-                ItemStack held = event.getPlayer().getItemInHand(event.getHand());
-                if (held.is(Items.FLINT_AND_STEEL) && event.getState().is(BlockTags.LOGS)) {
-                    MineScapeNeoForgeGameplay.onFireLit(serverPlayer, event.getPos(), event.getState());
-                }
-            }
-        });
-        // Fishing: picking up raw fish items awards Fishing XP
-        // Cooking: picking up cooked fish items awards Cooking XP
-        NeoForge.EVENT_BUS.addListener((ItemPickupEvent event) -> {
-            if (event.getEntity() instanceof ServerPlayer serverPlayer && !event.getWorld().isClientSide()) {
-                ItemStack stack = event.getStack();
-                Item fishItem = stack.getItem();
-                String path = BuiltInRegistries.ITEM.getKey(fishItem).getPath();
-                if (path.startsWith("raw_")) {
-                    MineScapeNeoForgeGameplay.onFishCaught(serverPlayer, fishItem);
-                } else if (path.startsWith("cooked_")) {
-                    MineScapeNeoForgeGameplay.onFoodCooked(serverPlayer, fishItem);
-                }
-            }
-        });
         NeoForge.EVENT_BUS.addListener((AttackEntityEvent event) -> {
-            if (!event.getEntity().level().isClientSide() && event.getEntity() instanceof ServerPlayer serverPlayer) {
-                MineScapeNeoForgeGameplay.onPlayerAttackEntity(serverPlayer, event.getTarget());
+            if (event.getTarget() instanceof LivingEntity) {
+                if (event.getEntity().level().isClientSide()) {
+                    boolean ready = event.getEntity().getData(MELEE_COMBAT_STATE.get()).tryStartAttack(
+                            event.getEntity().level().getGameTime(),
+                            MeleeCombatRules.ATTACK_COOLDOWN_TICKS);
+                    if (!ready) {
+                        event.setCanceled(true);
+                    }
+                } else if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+                    MineScapeNeoForgeGameplay.onPlayerAttackEntity(serverPlayer, event.getTarget());
+                    event.setCanceled(true);
+                }
             }
         });
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer serverPlayer) {
-                event.setAmount(MineScapeNeoForgeGameplay.modifyIncomingDamage(
-                    serverPlayer, event.getSource(), event.getAmount()));
+                if (MineScapeNeoForgeGameplay.blocksIncomingDamage(serverPlayer, event.getSource())) {
+                    event.setCanceled(true);
+                }
             }
         });
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent event) -> {
@@ -357,7 +503,24 @@ public final class MineScapeNeoForge {
                 MineScapeNeoForgeGameplay.onMobKilled(killer, event.getEntity());
             }
         });
-        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) ->
-            MineScapeNeoForgeCommands.register(event.getDispatcher()));
+        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post event) -> {
+            if (event.getHealthDamage() > 0.0F) {
+                MineScapeNeoForgeGameplay.awardRangedHitXp(event.getSource());
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((ItemFishedEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                for (ItemStack drop : event.getDrops()) {
+                    MineScapeNeoForgeGameplay.onFishCaught(player, drop);
+                }
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.ItemSmeltedEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                MineScapeNeoForgeGameplay.onFoodCooked(player, event.getSmelting());
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(
+                (RegisterCommandsEvent event) -> MineScapeNeoForgeCommands.register(event.getDispatcher()));
     }
 }

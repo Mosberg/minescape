@@ -65,8 +65,9 @@ The first run downloads the Gradle wrapper distribution and the Java toolchain.
    loader APIs (networking, events, GUI, registration).
 
 4. **Update metadata** in `gradle.properties` if you change mod version, name,
-   or description. The `fabric.mod.json` and `neoforge.mods.toml` templates are
-   expanded at build time from those properties.
+   or description. Both loader descriptors use quoted Gradle resource-expansion
+   placeholders; keep placeholders inside TOML strings in
+   `neoforge.mods.toml` so the source remains valid TOML.
 
 5. **Add assets** (JSON + PNG) for new items/blocks. Follow the existing naming
    convention (`minescape:<name>`).
@@ -81,7 +82,8 @@ The first run downloads the Gradle wrapper distribution and the Java toolchain.
 
 8. **Run checks:**
    ```sh
-   ./gradlew build :common:test
+   ./gradlew build
+   ./gradlew :common:test
    ```
 
 ---

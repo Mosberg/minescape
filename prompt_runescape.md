@@ -1,3 +1,10 @@
+# Status
+
+This is the original aspirational research and design prompt. It is not an
+implementation checklist or evidence that these systems are present in
+MineScape. For current code status and scoped next steps, see
+[TODO.md](TODO.md), [PLAN.md](PLAN.md), and [ARCHITECTURE.md](ARCHITECTURE.md).
+
 # Objective
 
 Create a complete, exhaustive, and highly detailed breakdown of **every feature, function, system, mechanic, activity, interface, option, setting, configuration, piece of content, progression pathway, gameplay loop, and technical implementation detail** found in both **Old School RuneScape (OSRS)** and **RuneScape 3 (RS3)**.

@@ -61,10 +61,12 @@ public final class XpTable {
         return Math.clamp((float) (xp - currentFloor) / span, 0.0f, 1.0f);
     }
 
-    public static int combatLevel(int attack, int strength, int defence, int hitpoints, int prayer, int magic) {
+    public static int combatLevel(
+            int attack, int strength, int defence, int hitpoints, int prayer, int ranged, int magic) {
         double base = 0.25 * (defence + hitpoints + Math.floor(prayer / 2.0));
         double melee = 0.325 * (attack + strength);
+        double rangedCombat = 0.325 * Math.floor(ranged * 1.5);
         double mage = 0.325 * Math.floor(magic * 1.5);
-        return (int) Math.floor(base + Math.max(melee, mage));
+        return (int) Math.floor(base + Math.max(melee, Math.max(rangedCombat, mage)));
     }
 }

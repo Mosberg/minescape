@@ -1,11 +1,16 @@
 package dev.mosberg.minescape.minescape.rpg;
 
+import dev.mosberg.minescape.minescape.Constants;
+
 import java.util.Arrays;
+import java.util.Optional;
 
 /**
  * Per-player RuneScape state: skill XP, Prayer points, active Prayer, GP pouch, and Lodestone anchor.
  */
 public final class PlayerSkillsData {
+    private static final long MAX_COINS = Long.MAX_VALUE / 2;
+
     private final int[] xp = new int[Skill.values().length];
     private int prayerPoints = 1;
     private PrayerType activePrayer = PrayerType.NONE;
@@ -15,6 +20,8 @@ public final class PlayerSkillsData {
     private int lodestoneY;
     private int lodestoneZ;
     private String lodestoneDimension = "minecraft:overworld";
+    private String slayerTaskId = "";
+    private int slayerTaskRemaining;
 
     public PlayerSkillsData() {
         for (Skill skill : Skill.values()) {
@@ -43,13 +50,14 @@ public final class PlayerSkillsData {
             return new LevelUpResult(skill, lvl, lvl, 0);
         }
         int oldLevel = getLevel(skill);
-        long updated = Math.min(XpTable.MAX_XP, (long) getXp(skill) + amount);
+        int oldXp = getXp(skill);
+        long updated = Math.min(XpTable.MAX_XP, (long) oldXp + amount);
         xp[skill.ordinal()] = (int) updated;
         int newLevel = getLevel(skill);
         if (skill == Skill.PRAYER && newLevel > oldLevel) {
             prayerPoints = Math.min(newLevel, prayerPoints + (newLevel - oldLevel));
         }
-        return new LevelUpResult(skill, oldLevel, newLevel, amount);
+        return new LevelUpResult(skill, oldLevel, newLevel, (int) (updated - oldXp));
     }
 
     public int getTotalLevel() {
@@ -67,6 +75,7 @@ public final class PlayerSkillsData {
             getLevel(Skill.DEFENCE),
             getLevel(Skill.HITPOINTS),
             getLevel(Skill.PRAYER),
+            getLevel(Skill.RANGED),
             getLevel(Skill.MAGIC));
     }
 
@@ -126,12 +135,12 @@ public final class PlayerSkillsData {
     }
 
     public void setCoins(long coins) {
-        this.coins = Math.max(0L, coins);
+        this.coins = Math.max(0L, Math.min(MAX_COINS, coins));
     }
 
     public void addCoins(long amount) {
         if (amount > 0L) {
-            this.coins = Math.min(Long.MAX_VALUE / 2, this.coins + amount);
+            this.coins = amount >= MAX_COINS - this.coins ? MAX_COINS : this.coins + amount;
         }
     }
 
@@ -174,6 +183,47 @@ public final class PlayerSkillsData {
         this.lodestoneDimension = dimension == null || dimension.isBlank() ? "minecraft:overworld" : dimension;
     }
 
+    public boolean hasSlayerTask() {
+        return !slayerTaskId.isEmpty() && slayerTaskRemaining > 0;
+    }
+
+    public String getSlayerTaskId() {
+        return slayerTaskId;
+    }
+
+    public int getSlayerTaskRemaining() {
+        return slayerTaskRemaining;
+    }
+
+    public boolean assignSlayerTask(SlayerTaskCatalog.Task task) {
+        if (task == null
+                || !task.equals(SlayerTaskCatalog.find(task.id()).orElse(null))
+                || hasSlayerTask()
+                || getLevel(Skill.SLAYER) < task.requiredSlayerLevel()) {
+            return false;
+        }
+        slayerTaskId = task.id();
+        slayerTaskRemaining = task.killCount();
+        return true;
+    }
+
+    public Optional<SlayerTaskProgress> progressSlayerTask(String entityId) {
+        if (!hasSlayerTask()) {
+            return Optional.empty();
+        }
+        SlayerTaskCatalog.Task task = SlayerTaskCatalog.find(slayerTaskId).orElse(null);
+        if (task == null || !task.targetEntityId().equals(entityId)) {
+            return Optional.empty();
+        }
+        slayerTaskRemaining--;
+        int remaining = slayerTaskRemaining;
+        boolean completed = remaining == 0;
+        if (completed) {
+            slayerTaskId = "";
+        }
+        return Optional.of(new SlayerTaskProgress(task, remaining, completed));
+    }
+
     public PlayerSkillsData copy() {
         PlayerSkillsData copy = new PlayerSkillsData();
         System.arraycopy(this.xp, 0, copy.xp, 0, this.xp.length);
@@ -185,12 +235,14 @@ public final class PlayerSkillsData {
         copy.lodestoneY = this.lodestoneY;
         copy.lodestoneZ = this.lodestoneZ;
         copy.lodestoneDimension = this.lodestoneDimension;
+        copy.slayerTaskId = this.slayerTaskId;
+        copy.slayerTaskRemaining = this.slayerTaskRemaining;
         return copy;
     }
 
     public String serialize() {
         StringBuilder sb = new StringBuilder(128);
-        sb.append("v1|");
+        sb.append("v2|");
         for (int i = 0; i < xp.length; i++) {
             if (i > 0) sb.append(',');
             sb.append(xp[i]);
@@ -203,6 +255,8 @@ public final class PlayerSkillsData {
         sb.append('|').append(lodestoneY);
         sb.append('|').append(lodestoneZ);
         sb.append('|').append(lodestoneDimension);
+        sb.append('|').append(slayerTaskId);
+        sb.append('|').append(slayerTaskRemaining);
         return sb.toString();
     }
 
@@ -213,7 +267,11 @@ public final class PlayerSkillsData {
         }
         try {
             String[] parts = raw.split("\\|", -1);
-            if (parts.length < 10 || !"v1".equals(parts[0])) {
+            boolean versionOne = "v1".equals(parts[0]);
+            boolean versionTwo = "v2".equals(parts[0]);
+            if ((versionOne && parts.length < 10) || (versionTwo && parts.length < 12)
+                    || (!versionOne && !versionTwo)) {
+                Constants.LOG.warning("Ignoring invalid MineScape player data with an unsupported or incomplete format.");
                 return data;
             }
             String[] xpParts = parts[1].split(",");
@@ -234,8 +292,25 @@ public final class PlayerSkillsData {
                     Integer.parseInt(parts[8]),
                     parts[9]);
             }
-        } catch (RuntimeException ignored) {
-            // Fall back to fresh RuneScape starter profile if corrupted.
+            if (versionTwo) {
+                SlayerTaskCatalog.Task task = parts[10].isEmpty()
+                    ? null
+                    : SlayerTaskCatalog.find(parts[10]).orElse(null);
+                int remaining = Integer.parseInt(parts[11]);
+                if ((parts[10].isEmpty() && remaining != 0)
+                        || (!parts[10].isEmpty() && (task == null || remaining <= 0
+                            || remaining > task.killCount()
+                            || data.getLevel(Skill.SLAYER) < task.requiredSlayerLevel()))) {
+                    Constants.LOG.warning("Ignoring invalid MineScape Slayer task in saved player data.");
+                } else if (task != null) {
+                    data.slayerTaskId = task.id();
+                    data.slayerTaskRemaining = remaining;
+                }
+            }
+        } catch (NumberFormatException exception) {
+            Constants.LOG.log(java.util.logging.Level.WARNING,
+                    "Could not parse MineScape player data; using a fresh profile.", exception);
+            return new PlayerSkillsData();
         }
         return data;
     }
@@ -250,4 +325,6 @@ public final class PlayerSkillsData {
             return newLevel > oldLevel;
         }
     }
+
+    public record SlayerTaskProgress(SlayerTaskCatalog.Task task, int remaining, boolean completed) {}
 }

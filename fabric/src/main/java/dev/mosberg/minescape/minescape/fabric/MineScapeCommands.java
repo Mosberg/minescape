@@ -6,6 +6,7 @@ import dev.mosberg.minescape.minescape.rpg.MineScapeEconomy;
 import dev.mosberg.minescape.minescape.rpg.PlayerSkillsData;
 import dev.mosberg.minescape.minescape.rpg.PrayerType;
 import dev.mosberg.minescape.minescape.rpg.Skill;
+import dev.mosberg.minescape.minescape.rpg.SlayerTaskCatalog;
 import dev.mosberg.minescape.minescape.rpg.SpellType;
 import dev.mosberg.minescape.minescape.rpg.XpTable;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -44,6 +45,24 @@ public final class MineScapeCommands {
                     }
                     return 1;
                 }))
+                .then(Commands.literal("slayer")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        showSlayerStatus(player, MineScapePlayerAttachment.get(player));
+                        return 1;
+                    })
+                    .then(Commands.literal("tasks").executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        showSlayerTasks(player);
+                        return 1;
+                    }))
+                    .then(Commands.literal("assign")
+                        .then(Commands.argument("task", Objects.requireNonNull(StringArgumentType.word()))
+                            .executes(ctx -> {
+                                ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                return MineScapeGameplay.assignSlayerTask(
+                                    player, StringArgumentType.getString(ctx, "task")) ? 1 : 0;
+                            }))))
                 .then(Commands.literal("prayer")
                     .then(Commands.argument("name", Objects.requireNonNull(StringArgumentType.word()))
                         .executes(ctx -> {
@@ -101,5 +120,31 @@ public final class MineScapeCommands {
                                 int count = IntegerArgumentType.getInteger(ctx, "count");
                                 return MineScapeGameplay.buyFromShop(player, item, count) ? 1 : 0;
                             }))))));
+    }
+
+    private static void showSlayerStatus(ServerPlayer player, PlayerSkillsData data) {
+        if (!data.hasSlayerTask()) {
+            player.sendSystemMessage(Component.literal(
+                "No active Slayer task. Use /minescape slayer tasks to choose one.")
+                .withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        SlayerTaskCatalog.find(data.getSlayerTaskId()).ifPresent(task ->
+            player.sendSystemMessage(Component.literal("Active Slayer task: ")
+                .append(Component.translatable(task.entityTranslationKey()))
+                .append(Component.literal(" (" + data.getSlayerTaskRemaining() + " kills remaining)."))
+                .withStyle(ChatFormatting.YELLOW)));
+    }
+
+    private static void showSlayerTasks(ServerPlayer player) {
+        player.sendSystemMessage(Component.literal("Available Slayer tasks:")
+            .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        for (SlayerTaskCatalog.Task task : SlayerTaskCatalog.tasks()) {
+            player.sendSystemMessage(Component.literal(
+                "  /minescape slayer assign " + task.id() + " - Slayer level "
+                    + task.requiredSlayerLevel() + ", " + task.killCount() + " kills: ")
+                .append(Component.translatable(task.entityTranslationKey()))
+                .withStyle(ChatFormatting.YELLOW));
+        }
     }
 }
