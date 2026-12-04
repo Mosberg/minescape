@@ -3,7 +3,9 @@ package dev.mosberg.minescape.minescape.rpg;
 import dev.mosberg.minescape.minescape.Constants;
 
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Per-player RuneScape state: skill XP, Prayer points, active Prayer, GP pouch, and Lodestone anchor.
@@ -22,6 +24,10 @@ public final class PlayerSkillsData {
     private String lodestoneDimension = "minecraft:overworld";
     private String slayerTaskId = "";
     private int slayerTaskRemaining;
+    private String activeQuestId = "";
+    private int activeQuestProgress;
+    private final Set<String> completedQuestIds = new LinkedHashSet<>();
+    private int agilityCourseStep;
 
     public PlayerSkillsData() {
         for (Skill skill : Skill.values()) {
@@ -224,6 +230,70 @@ public final class PlayerSkillsData {
         return Optional.of(new SlayerTaskProgress(task, remaining, completed));
     }
 
+    public boolean startQuest(String questId) {
+        QuestCatalog.Quest quest = QuestCatalog.find(questId).orElse(null);
+        if (quest == null || hasActiveQuest() || completedQuestIds.contains(questId)) {
+            return false;
+        }
+        activeQuestId = quest.id();
+        activeQuestProgress = 0;
+        return true;
+    }
+
+    public boolean hasActiveQuest() {
+        return !activeQuestId.isEmpty();
+    }
+
+    public Optional<QuestCatalog.Quest> getActiveQuest() {
+        return QuestCatalog.find(activeQuestId);
+    }
+
+    public int getActiveQuestProgress() {
+        return activeQuestProgress;
+    }
+
+    public boolean isQuestCompleted(String questId) {
+        return completedQuestIds.contains(questId);
+    }
+
+    public Set<String> getCompletedQuestIds() {
+        return Set.copyOf(completedQuestIds);
+    }
+
+    public Optional<QuestProgress> progressQuest(String targetBlockId) {
+        QuestCatalog.Quest quest = QuestCatalog.find(activeQuestId).orElse(null);
+        if (quest == null || !quest.targetBlockId().equals(targetBlockId)) {
+            return Optional.empty();
+        }
+        activeQuestProgress++;
+        boolean completed = activeQuestProgress >= quest.targetCount();
+        if (completed) {
+            completedQuestIds.add(quest.id());
+            activeQuestId = "";
+            activeQuestProgress = 0;
+        }
+        return Optional.of(new QuestProgress(quest, completed ? quest.targetCount() : activeQuestProgress, completed));
+    }
+
+    public int getAgilityCourseStep() {
+        return agilityCourseStep;
+    }
+
+    public Optional<AgilityCourseProgress> progressAgilityCourse(String obstacleId) {
+        if (agilityCourseStep < 0 || agilityCourseStep >= AgilityCourseCatalog.STARTER_COURSE.size()) {
+            agilityCourseStep = 0;
+        }
+        AgilityCourseCatalog.Obstacle expected = AgilityCourseCatalog.STARTER_COURSE.get(agilityCourseStep);
+        if (!expected.id().equals(obstacleId)) {
+            return Optional.empty();
+        }
+        boolean lapCompleted = agilityCourseStep == AgilityCourseCatalog.STARTER_COURSE.size() - 1;
+        int nextStep = lapCompleted ? 0 : agilityCourseStep + 1;
+        agilityCourseStep = nextStep;
+        int xpReward = expected.xpReward() + (lapCompleted ? AgilityCourseCatalog.LAP_COMPLETION_XP : 0);
+        return Optional.of(new AgilityCourseProgress(expected, nextStep, xpReward, lapCompleted));
+    }
+
     public PlayerSkillsData copy() {
         PlayerSkillsData copy = new PlayerSkillsData();
         System.arraycopy(this.xp, 0, copy.xp, 0, this.xp.length);
@@ -237,12 +307,16 @@ public final class PlayerSkillsData {
         copy.lodestoneDimension = this.lodestoneDimension;
         copy.slayerTaskId = this.slayerTaskId;
         copy.slayerTaskRemaining = this.slayerTaskRemaining;
+        copy.activeQuestId = this.activeQuestId;
+        copy.activeQuestProgress = this.activeQuestProgress;
+        copy.completedQuestIds.addAll(this.completedQuestIds);
+        copy.agilityCourseStep = this.agilityCourseStep;
         return copy;
     }
 
     public String serialize() {
         StringBuilder sb = new StringBuilder(128);
-        sb.append("v2|");
+        sb.append("v4|");
         for (int i = 0; i < xp.length; i++) {
             if (i > 0) sb.append(',');
             sb.append(xp[i]);
@@ -257,6 +331,10 @@ public final class PlayerSkillsData {
         sb.append('|').append(lodestoneDimension);
         sb.append('|').append(slayerTaskId);
         sb.append('|').append(slayerTaskRemaining);
+        sb.append('|').append(activeQuestId);
+        sb.append('|').append(activeQuestProgress);
+        sb.append('|').append(String.join(",", completedQuestIds));
+        sb.append('|').append(agilityCourseStep);
         return sb.toString();
     }
 
@@ -269,8 +347,12 @@ public final class PlayerSkillsData {
             String[] parts = raw.split("\\|", -1);
             boolean versionOne = "v1".equals(parts[0]);
             boolean versionTwo = "v2".equals(parts[0]);
+            boolean versionThree = "v3".equals(parts[0]);
+            boolean versionFour = "v4".equals(parts[0]);
             if ((versionOne && parts.length < 10) || (versionTwo && parts.length < 12)
-                    || (!versionOne && !versionTwo)) {
+                    || (versionThree && parts.length < 15)
+                    || (versionFour && parts.length < 16)
+                    || (!versionOne && !versionTwo && !versionThree && !versionFour)) {
                 Constants.LOG.warning("Ignoring invalid MineScape player data with an unsupported or incomplete format.");
                 return data;
             }
@@ -292,7 +374,7 @@ public final class PlayerSkillsData {
                     Integer.parseInt(parts[8]),
                     parts[9]);
             }
-            if (versionTwo) {
+            if (versionTwo || versionThree || versionFour) {
                 SlayerTaskCatalog.Task task = parts[10].isEmpty()
                     ? null
                     : SlayerTaskCatalog.find(parts[10]).orElse(null);
@@ -305,6 +387,41 @@ public final class PlayerSkillsData {
                 } else if (task != null) {
                     data.slayerTaskId = task.id();
                     data.slayerTaskRemaining = remaining;
+                }
+            }
+            if (versionThree || versionFour) {
+                if (!parts[12].isEmpty()) {
+                    QuestCatalog.Quest activeQuest = QuestCatalog.find(parts[12]).orElse(null);
+                    int progress = Integer.parseInt(parts[13]);
+                    if (activeQuest == null || progress < 0 || progress >= activeQuest.targetCount()) {
+                        Constants.LOG.warning("Ignoring invalid MineScape quest state in saved player data.");
+                    } else {
+                        data.activeQuestId = activeQuest.id();
+                        data.activeQuestProgress = progress;
+                    }
+                } else if (Integer.parseInt(parts[13]) != 0) {
+                    Constants.LOG.warning("Ignoring invalid MineScape quest state in saved player data.");
+                }
+                if (!parts[14].isEmpty()) {
+                    for (String questId : parts[14].split(",")) {
+                        if (QuestCatalog.find(questId).isPresent()) {
+                            data.completedQuestIds.add(questId);
+                        } else {
+                            Constants.LOG.warning("Ignoring unknown completed MineScape quest: " + questId);
+                        }
+                    }
+                }
+                if (data.completedQuestIds.contains(data.activeQuestId)) {
+                    data.activeQuestId = "";
+                    data.activeQuestProgress = 0;
+                }
+            }
+            if (versionFour) {
+                int savedStep = Integer.parseInt(parts[15]);
+                if (savedStep >= 0 && savedStep < AgilityCourseCatalog.STARTER_COURSE.size()) {
+                    data.agilityCourseStep = savedStep;
+                } else {
+                    Constants.LOG.warning("Ignoring invalid MineScape agility course progress in saved player data.");
                 }
             }
         } catch (NumberFormatException exception) {
@@ -327,4 +444,13 @@ public final class PlayerSkillsData {
     }
 
     public record SlayerTaskProgress(SlayerTaskCatalog.Task task, int remaining, boolean completed) {}
+
+    public record QuestProgress(QuestCatalog.Quest quest, int progress, boolean completed) {}
+
+    public record AgilityCourseProgress(
+            AgilityCourseCatalog.Obstacle obstacle,
+            int nextStep,
+            int xpReward,
+            boolean lapCompleted) {
+    }
 }

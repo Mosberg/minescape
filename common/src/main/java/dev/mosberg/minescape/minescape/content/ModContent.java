@@ -13,7 +13,12 @@ public final class ModContent {
         "runescape_anvil",
         "prayer_altar",
         "lumbridge_lodestone",
-        "fletching_table"
+        "fletching_table",
+        "runecrafting_altar",
+        "farming_patch",
+        "agility_rope",
+        "agility_balance",
+        "agility_wall"
     );
 
     public static final List<String> ALL_ITEM_IDS = List.of(
@@ -26,6 +31,10 @@ public final class ModContent {
         "prayer_altar",
         "lumbridge_lodestone",
         "fletching_table",
+        "farming_patch",
+        "agility_rope",
+        "agility_balance",
+        "agility_wall",
         "copper_ore",
         "tin_ore",
         "mithril_ore",
@@ -44,6 +53,9 @@ public final class ModContent {
         "mind_rune",
         "nature_rune",
         "law_rune",
+        "rune_essence",
+        "guam_seed",
+        "guam_leaf",
         "staff_of_fire",
         "magic_spellbook",
         "raw_shrimp",
@@ -110,6 +122,11 @@ public final class ModContent {
         registrar.registerFunctionalBlock("prayer_altar", 3.0f, 8);
         registrar.registerFunctionalBlock("lumbridge_lodestone", 4.0f, 12);
         registrar.registerFunctionalBlock("fletching_table", 2.0f, 0);
+        registrar.registerFunctionalBlock("runecrafting_altar", 3.0f, 8);
+        registrar.registerFarmingPatch("farming_patch", 1.0f);
+        registrar.registerAgilityObstacle("agility_rope", "rope");
+        registrar.registerAgilityObstacle("agility_balance", "balance");
+        registrar.registerAgilityObstacle("agility_wall", "wall");
 
         // Ores & Bars
         registrar.registerSimpleItem("copper_ore", 64);
@@ -136,6 +153,9 @@ public final class ModContent {
         registrar.registerSimpleItem("mind_rune", 64);
         registrar.registerSimpleItem("nature_rune", 64);
         registrar.registerSimpleItem("law_rune", 64);
+        registrar.registerSimpleItem("rune_essence", 64);
+        registrar.registerSimpleItem("guam_seed", 64);
+        registrar.registerSimpleItem("guam_leaf", 64);
         registrar.registerFireStaff("staff_of_fire");
         registrar.registerSpellbook("magic_spellbook");
 

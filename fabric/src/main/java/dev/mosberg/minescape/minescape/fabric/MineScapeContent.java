@@ -89,12 +89,44 @@ public final class MineScapeContent implements IContentRegistrar {
                     case "lumbridge_lodestone" -> MineScapeGameplay.useLodestone(serverPlayer, pos);
                     case "runescape_anvil" -> MineScapeGameplay.useAnvil(serverPlayer, InteractionHand.MAIN_HAND, pos);
                     case "fletching_table" -> MineScapeGameplay.openFletchingTable(serverPlayer);
+                    case "runecrafting_altar" -> MineScapeGameplay.useRunecraftingAltar(serverPlayer);
                     default -> {
                     }
                 }
                 return InteractionResult.CONSUME;
             }
         };
+        register(BuiltInRegistries.BLOCK, blockKey, block);
+
+        ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, id);
+        register(BuiltInRegistries.ITEM, itemKey, new BlockItem(block, new Item.Properties().setId(itemKey)));
+    }
+
+    @Override
+    public void registerFarmingPatch(String name, float strength) {
+        Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID, Objects.requireNonNull(name));
+        ResourceKey<Block> blockKey = ResourceKey.create(Registries.BLOCK, id);
+        Block block = new FarmingPatchBlock(
+            BlockBehaviour.Properties.of().setId(blockKey).strength(strength, 2.0f).sound(SoundType.GRAVEL),
+            (player, xp) -> {
+                if (player instanceof ServerPlayer serverPlayer) {
+                    MineScapePlayerAttachment.awardXp(serverPlayer, Skill.FARMING, xp);
+                }
+            });
+        register(BuiltInRegistries.BLOCK, blockKey, block);
+
+        ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, id);
+        register(BuiltInRegistries.ITEM, itemKey, new BlockItem(block, new Item.Properties().setId(itemKey)));
+    }
+
+    @Override
+    public void registerAgilityObstacle(String name, String obstacleType) {
+        Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID, Objects.requireNonNull(name));
+        ResourceKey<Block> blockKey = ResourceKey.create(Registries.BLOCK, id);
+        Block block = new AgilityObstacleBlock(
+            BlockBehaviour.Properties.of().setId(blockKey).strength(1.5f).sound(SoundType.WOOD),
+            Objects.requireNonNull(obstacleType),
+            MineScapeGameplay::onAgilityObstacleCrossed);
         register(BuiltInRegistries.BLOCK, blockKey, block);
 
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, id);

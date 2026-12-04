@@ -228,3 +228,95 @@ reported no whitespace errors.
   task passed, all modules built, all 3 NeoForge GameTests passed, and all 4
   Fabric GameTests passed. `umm.mjs validate --json` reported zero errors or
   warnings, and `git diff --check` found no whitespace errors.
+
+## Shared configuration and localization coverage
+
+- Centralized the lamp-light default, bounds, and parsing in shared code so
+  Fabric and NeoForge use the same values.
+- Added JUnit coverage for lamp-config fallback/bounds and English localization
+  completeness across every registered block, item, the creative tab, and the
+  skills key binding.
+- **Verification:** `.\gradlew.bat :common:test --rerun-tasks`
+  passed with the new config and localization cases.
+  `.\gradlew.bat :common:test :fabric:compileJava :neoforge:compileJava`
+  passed, static validation reports zero issues, and `git diff --check`
+  is clean.
+
+## Quest foundation: A Copper Beginning
+
+- Added a shared quest catalog and persistent per-player active/completed quest
+  state. The starter quest requires mining three MineScape copper ore veins
+  and grants Mining XP once; unrelated blocks and repeated attempts after
+  completion do not advance or reward it.
+- Integrated server-side block-break progress, status/start commands, and
+  player-state synchronization on Fabric and NeoForge. Existing v1/v2 profiles
+  migrate to save format v3 without losing skills or Slayer state.
+- **Verification:** `.\gradlew.bat :common:test --rerun-tasks build
+  :neoforge:runGameTestServer :fabric:runGametest` succeeded. Common tests
+  cover start rejection, objective filtering, completion, replay prevention,
+  active/completed persistence, and v1/v2 migration. All 3 NeoForge and all 4
+  Fabric GameTests passed; static validation and whitespace checks are clean.
+
+## Runecrafting Altar vertical slice
+
+- Added the shared Runecrafting recipe catalog, rune essence item, and
+  Runecrafting Altar. Using the altar consumes one essence, creates one Air
+  Rune, and awards 5 Runecrafting XP. Inventory and level checks run on the
+  server; any output that does not fit is dropped instead of discarded.
+- Registered the altar and item on both loaders, added the recipe/model/loot
+  resources, and expanded Fabric datagen. The essence recipe uses a vanilla
+  amethyst shard plus MineScape copper ore.
+- **Verification:** `.\gradlew.bat :common:test --rerun-tasks build
+  :neoforge:runGameTestServer :fabric:runGametest` succeeded. Both loader
+  builds passed, all 3 NeoForge and 4 Fabric GameTests passed, and the 8 new
+  common/generated JSON resource pairs match.
+
+## Farming patch vertical slice
+
+- Added one server-authoritative Guam crop loop: craft a patch and seeds, plant
+  into the empty patch, grow through random ticks, then harvest a leaf and
+  replacement seed for 25 Farming XP. The seed is consumed only outside
+  Creative mode.
+- Registered the patch and items on Fabric and NeoForge, added shared assets,
+  loot, crafting recipes, translations, and Fabric datagen, plus common tests
+  for planting, growth bounds, maturity, and harvest XP.
+- This is a starter crop prototype, not a full RuneScape patch system; growth
+  stages currently share a placeholder crop model.
+- **Verification:** `.\gradlew.bat :common:test :fabric:compileJava
+  :neoforge:compileJava`, `:fabric:runDatagen`, and
+  `:common:test build :neoforge:runGameTestServer :fabric:runGametest`
+  succeeded. All 3 NeoForge and 4 Fabric GameTests passed; 8 shared/generated
+  Farming JSON resources and all 4 Farming translation keys match. Static
+  validation reported zero issues and `git diff --check` passed.
+
+## Agility course vertical slice
+
+- Added a three-obstacle lap (rope, balance, wall) using placeable obstacles.
+  Players must cross them in order; an out-of-order obstacle grants no XP, and
+  completing the wall awards a lap bonus. Server-side handling uses the
+  existing XP/network paths on both loaders.
+- Persisted the current course step in player data format v4, retaining v1-v3
+  migration; added course rules tests, loader registration checks, recipes,
+  loot, models, and translations.
+- This is a starter lap only; timed courses, additional routes, and obstacle
+  variety remain open work.
+- **Verification:** `.\gradlew.bat :common:test build
+  :neoforge:runGameTestServer :fabric:runGametest` succeeded; all 3 NeoForge
+  and 4 Fabric GameTests passed. The 15 shared/generated Agility JSON files and
+  6 translation keys match, static validation has zero issues, and
+  `git diff --check` is clean.
+
+## Thieving pickpocket vertical slice
+
+- Added sneaking main-hand pickpocketing for adult Villagers and Wandering
+  Traders on Fabric and NeoForge without replacing ordinary interactions.
+- Shared rules enforce minimum Thieving levels, bounded success chance and
+  difficulty-based coin/XP rewards. Successful attempts award MineScape coins;
+  all attempts are limited by a server-side cooldown.
+- Added deterministic unit tests for success, failure, level gates and loot
+  bounds. Stalls and additional NPC types remain future work.
+- **Verification:** `.\gradlew.bat :common:test :fabric:compileJava
+  :neoforge:compileJava` and `.\gradlew.bat :common:test build
+  :neoforge:runGameTestServer :fabric:runGametest` succeeded. The 3 NeoForge
+  and 4 Fabric GameTests passed; static validation reported zero issues and
+  `git diff --check` is clean.

@@ -46,21 +46,39 @@ has a usable training method. See [ARCHITECTURE.md](ARCHITECTURE.md) for details
 - [x] Audit and align recipes, models, loot, blockstates, and language assets
   across Fabric and NeoForge. Shared resources now match Fabric datagen;
   common-only test-instance files and the Minecraft arrow tag are intentional.
-- [ ] Verify rights and sprite-ID mapping for the ignored `.assets/MineScapeSprites`
-  cache images before packaging any; until then, use only general style-guide
-  guidance and original artwork.
+- [x] Scan all cached sprite images locally and create categorized, renamed
+  copies plus a reversible ID/feature manifest under
+  `.assets/MineScapeSprites/Organized`. Categories describe visual shape and
+  alpha only; they do not claim semantic item identification.
+- [ ] Keep extracted OSRS/Jagex art out of MineScape game assets unless
+  Jagex explicitly permits its use in this project. The
+  [Fan Content Policy](https://legal.jagex.com/docs/policies/fan-content-policy.md)
+  limits modifications/plugins using Jagex Property to official programs.
 - [x] Add focused loader GameTests for altar/ore and fletching behavior,
   player-state persistence, and melee cooldown state.
 - [ ] Expand loader GameTests to cover networking, combat cancellation, and
   explicit cross-loader parity cases.
-- [ ] Add configuration and localization coverage, then review client/server
-  behavior and performance.
+- [x] Add shared lamp configuration bounds/parsing, English localization
+  coverage for registered content and core UI keys, and configuration tests.
+- [x] Add the shared persistent quest foundation, the repeat-proof "A Copper
+  Beginning" mining quest, loader hooks/commands, and v1/v2 save migration.
+- [x] Add a Runecrafting Altar that consumes rune essence for Air runes with
+  server-side inventory checks and Runecrafting XP on both loaders.
+- [x] Add a starter Farming loop: craft a patch and Guam seeds, plant, randomly
+  grow, harvest for a leaf/seed return, and award Farming XP on both loaders.
+- [x] Add a starter Agility lap with rope, balance, and wall obstacles; enforce
+  their order, persist lap progress, and reward obstacle/lap XP on both loaders.
+- [x] Add server-side sneaking pickpocket actions for adult Villagers and
+  Wandering Traders with level gates, success chances, coin loot, XP, and cooldown.
 - [ ] Keep OSRS/RS3 reference claims time-stamped and distinguish primary
   sources from community guides and unverified claims.
 
 ## Not implemented
 
-These are design goals, not completed features: quests, Grand Exchange,
-player-to-player trading, player-owned houses, farming patches, agility courses,
-runecrafting altars, thieving, hunter traps, bosses, raids, pets, collection
-logs, achievement diaries, PvP areas, and RS3-specific systems.
+The quest framework currently contains only one starter quest. Farming currently
+has one starter patch/crop loop, not the broader patch and crop system. These
+remain design goals, not completed features: Grand Exchange, player-to-player
+trading, player-owned houses, expanded farming patches/crops and Agility courses
+(timed laps, more courses and obstacles), expanded Thieving (stalls and NPC
+variety), hunter traps, bosses, raids, pets, collection logs, achievement
+diaries, PvP areas, and RS3-specific systems.

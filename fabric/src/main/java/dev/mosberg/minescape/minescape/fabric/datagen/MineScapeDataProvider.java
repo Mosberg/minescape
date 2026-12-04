@@ -39,6 +39,9 @@ public final class MineScapeDataProvider implements DataProvider {
         Map.entry("magic_logs", "minecraft:block/warped_stem"),
         Map.entry("arrow_shafts", "minecraft:item/stick"),
         Map.entry("feathers", "minecraft:item/feather"),
+        Map.entry("rune_essence", "minecraft:item/amethyst_shard"),
+        Map.entry("guam_seed", "minecraft:item/wheat_seeds"),
+        Map.entry("guam_leaf", "minecraft:item/wheat"),
         Map.entry("bronze_arrows", "minecraft:item/arrow"),
         Map.entry("iron_arrows", "minecraft:item/arrow"),
         Map.entry("steel_arrows", "minecraft:item/arrow"),
@@ -54,6 +57,11 @@ public final class MineScapeDataProvider implements DataProvider {
         "mithril_ore_vein", "minescape:mithril_ore",
         "adamantite_ore_vein", "minescape:adamantite_ore",
         "runite_ore_vein", "minescape:runite_ore"
+    );
+    private static final Map<String, String> VANILLA_BLOCK_MODELS = Map.of(
+        "agility_rope", "minecraft:block/scaffolding",
+        "agility_balance", "minecraft:block/stripped_oak_log",
+        "agility_wall", "minecraft:block/mossy_stone_bricks"
     );
 
     private final FabricPackOutput output;
@@ -92,6 +100,18 @@ public final class MineScapeDataProvider implements DataProvider {
             JsonObject blockModel = new JsonObject();
             if ("fletching_table".equals(blockId)) {
                 blockModel.addProperty("parent", "minecraft:block/crafting_table");
+            } else if ("runecrafting_altar".equals(blockId)) {
+                blockModel.addProperty("parent", "minecraft:block/cube_all");
+                JsonObject textures = new JsonObject();
+                textures.addProperty("all", "minecraft:block/chiseled_stone_bricks");
+                blockModel.add("textures", textures);
+            } else if ("farming_patch".equals(blockId)) {
+                blockModel.addProperty("parent", "minecraft:block/crop");
+                JsonObject textures = new JsonObject();
+                textures.addProperty("crop", "minecraft:block/wheat_stage7");
+                blockModel.add("textures", textures);
+            } else if (VANILLA_BLOCK_MODELS.containsKey(blockId)) {
+                blockModel.addProperty("parent", VANILLA_BLOCK_MODELS.get(blockId));
             } else {
                 blockModel.addProperty("parent", "minecraft:block/cube_all");
                 JsonObject textures = new JsonObject();
@@ -100,10 +120,20 @@ public final class MineScapeDataProvider implements DataProvider {
             }
             futures.add(DataProvider.saveStable(cache, blockModel, blockModelProvider.json(id(blockId))));
 
-            JsonObject variant = new JsonObject();
-            variant.addProperty("model", "minescape:block/" + blockId);
             JsonObject variants = new JsonObject();
-            variants.add("", variant);
+            if ("farming_patch".equals(blockId)) {
+                for (int age = 0; age <= 7; age++) {
+                    JsonObject variant = new JsonObject();
+                    variant.addProperty(
+                        "model",
+                        age == 0 ? "minecraft:block/farmland" : "minescape:block/farming_patch");
+                    variants.add("age=" + age, variant);
+                }
+            } else {
+                JsonObject variant = new JsonObject();
+                variant.addProperty("model", "minescape:block/" + blockId);
+                variants.add("", variant);
+            }
             JsonObject state = new JsonObject();
             state.add("variants", variants);
             futures.add(DataProvider.saveStable(cache, state, blockStateProvider.json(id(blockId))));
@@ -187,6 +217,27 @@ public final class MineScapeDataProvider implements DataProvider {
         futures.add(DataProvider.saveStable(cache,
             shapelessRecipe(List.of("minecraft:book", "minescape:air_rune", "minescape:mind_rune"), "minescape:magic_spellbook", 1),
             recipeProvider.json(id("magic_spellbook"))));
+        futures.add(DataProvider.saveStable(cache,
+            shapelessRecipe(List.of("minecraft:stone_bricks", "minecraft:amethyst_shard"), "minescape:runecrafting_altar", 1),
+            recipeProvider.json(id("runecrafting_altar"))));
+        futures.add(DataProvider.saveStable(cache,
+            shapelessRecipe(List.of("minecraft:dirt", "minecraft:wheat_seeds"), "minescape:farming_patch", 1),
+            recipeProvider.json(id("farming_patch"))));
+        futures.add(DataProvider.saveStable(cache,
+            shapelessRecipe(List.of("minecraft:wheat_seeds", "minecraft:bone_meal"), "minescape:guam_seed", 2),
+            recipeProvider.json(id("guam_seed"))));
+        futures.add(DataProvider.saveStable(cache,
+            shapelessRecipe(List.of("minecraft:scaffolding", "minecraft:lead"), "minescape:agility_rope", 1),
+            recipeProvider.json(id("agility_rope"))));
+        futures.add(DataProvider.saveStable(cache,
+            shapelessRecipe(List.of("minecraft:stripped_oak_log", "minecraft:stick"), "minescape:agility_balance", 1),
+            recipeProvider.json(id("agility_balance"))));
+        futures.add(DataProvider.saveStable(cache,
+            shapelessRecipe(List.of("minecraft:mossy_stone_bricks", "minecraft:vine"), "minescape:agility_wall", 1),
+            recipeProvider.json(id("agility_wall"))));
+        futures.add(DataProvider.saveStable(cache,
+            shapelessRecipe(List.of("minecraft:amethyst_shard", "minescape:copper_ore"), "minescape:rune_essence", 2),
+            recipeProvider.json(id("rune_essence"))));
 
         return CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new));
     }

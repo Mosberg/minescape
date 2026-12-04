@@ -1,5 +1,6 @@
 package dev.mosberg.minescape.minescape.neoforge;
 
+import dev.mosberg.minescape.minescape.rpg.MineScapeConfigDefaults;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class MineScapeConfig {
@@ -11,7 +12,11 @@ public final class MineScapeConfig {
         builder.push("content");
         LAMP_LIGHT_LEVEL = builder
                 .comment("Light level emitted by the crystal lamp (0-15).")
-                .defineInRange("lampLightLevel", 12, 0, 15);
+                .defineInRange(
+                        "lampLightLevel",
+                        MineScapeConfigDefaults.LAMP_LIGHT_LEVEL_DEFAULT,
+                        MineScapeConfigDefaults.LAMP_LIGHT_LEVEL_MIN,
+                        MineScapeConfigDefaults.LAMP_LIGHT_LEVEL_MAX);
         builder.pop();
         SPEC = builder.build();
     }

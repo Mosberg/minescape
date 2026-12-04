@@ -6,6 +6,10 @@ public interface IContentRegistrar {
 
     void registerFunctionalBlock(String name, float strength, int lightLevel);
 
+    void registerFarmingPatch(String name, float strength);
+
+    void registerAgilityObstacle(String name, String obstacleType);
+
     void registerSimpleItem(String name, int maxStackSize);
 
     void registerCoins(String name);

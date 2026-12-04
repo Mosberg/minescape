@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:mossy_stone_bricks",
+    "minecraft:vine"
+  ],
+  "result": {
+    "id": "minescape:agility_wall",
+    "count": 1
+  }
+}

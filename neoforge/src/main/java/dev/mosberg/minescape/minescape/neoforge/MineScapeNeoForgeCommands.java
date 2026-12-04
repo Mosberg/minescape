@@ -7,6 +7,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.mosberg.minescape.minescape.rpg.MineScapeEconomy;
 import dev.mosberg.minescape.minescape.rpg.PlayerSkillsData;
 import dev.mosberg.minescape.minescape.rpg.PrayerType;
+import dev.mosberg.minescape.minescape.rpg.QuestCatalog;
 import dev.mosberg.minescape.minescape.rpg.Skill;
 import dev.mosberg.minescape.minescape.rpg.SlayerTaskCatalog;
 import dev.mosberg.minescape.minescape.rpg.SpellType;
@@ -62,6 +63,19 @@ public final class MineScapeNeoForgeCommands {
                                             ServerPlayer player = ctx.getSource().getPlayerOrException();
                                             return MineScapeNeoForgeGameplay.assignSlayerTask(
                                                     player, StringArgumentType.getString(ctx, "task")) ? 1 : 0;
+                                        }))))
+                .then(Commands.literal("quest")
+                        .executes(ctx -> {
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            showQuests(player, MineScapeNeoForgeGameplay.getSkills(player));
+                            return 1;
+                        })
+                        .then(Commands.literal("start")
+                                .then(Commands.argument("id", StringArgumentType.word())
+                                        .executes(ctx -> {
+                                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                            return MineScapeNeoForgeGameplay.startQuest(
+                                                    player, StringArgumentType.getString(ctx, "id")) ? 1 : 0;
                                         }))))
                 .then(Commands.literal("prayer")
                         .then(Commands.argument("name", StringArgumentType.word())
@@ -120,6 +134,27 @@ public final class MineScapeNeoForgeCommands {
                         .append(Component.translatable(task.entityTranslationKey()))
                         .append(Component.literal(" (" + data.getSlayerTaskRemaining() + " kills remaining)."))
                         .withStyle(ChatFormatting.YELLOW)));
+    }
+
+    private static void showQuests(ServerPlayer player, PlayerSkillsData data) {
+        player.sendSystemMessage(Component.literal("MineScape quests:")
+                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        if (data.hasActiveQuest()) {
+            data.getActiveQuest().ifPresent(quest -> player.sendSystemMessage(Component.literal(
+                    "Active: " + quest.name() + " (" + data.getActiveQuestProgress() + "/"
+                            + quest.targetCount() + ")")
+                    .withStyle(ChatFormatting.YELLOW)));
+        }
+        for (QuestCatalog.Quest quest : QuestCatalog.quests()) {
+            String state = data.isQuestCompleted(quest.id())
+                    ? "Completed"
+                    : data.hasActiveQuest()
+                            && data.getActiveQuest().map(active -> active.id().equals(quest.id())).orElse(false)
+                                    ? "In progress"
+                                    : "Available: /minescape quest start " + quest.id();
+            player.sendSystemMessage(Component.literal("  " + quest.name() + " - " + state)
+                    .withStyle(ChatFormatting.YELLOW));
+        }
     }
 
     private static void showSlayerTasks(ServerPlayer player) {

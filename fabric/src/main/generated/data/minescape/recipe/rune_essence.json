@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:amethyst_shard",
+    "minescape:copper_ore"
+  ],
+  "result": {
+    "count": 2,
+    "id": "minescape:rune_essence"
+  }
+}

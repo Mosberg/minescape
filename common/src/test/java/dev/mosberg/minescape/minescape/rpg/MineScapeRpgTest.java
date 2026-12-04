@@ -1,5 +1,10 @@
 package dev.mosberg.minescape.minescape.rpg;
 
+import dev.mosberg.minescape.minescape.content.ModContent;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 import java.util.Random;
@@ -7,6 +12,38 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MineScapeRpgTest {
+    @Test
+    void configLampLightLevelBoundsAndFallbackAreStable() {
+        assertEquals(12, MineScapeConfigDefaults.LAMP_LIGHT_LEVEL_DEFAULT);
+        assertEquals(0, MineScapeConfigDefaults.clampLampLightLevel(-1));
+        assertEquals(15, MineScapeConfigDefaults.clampLampLightLevel(16));
+        assertEquals(7, MineScapeConfigDefaults.parseLampLightLevel("7"));
+        assertEquals(12, MineScapeConfigDefaults.parseLampLightLevel("invalid"));
+    }
+
+    @Test
+    void englishLanguageCoversRegisteredContentAndCoreUiKeys() throws IOException {
+        String language;
+        try (InputStream stream = MineScapeRpgTest.class.getResourceAsStream(
+                "/assets/minescape/lang/en_us.json")) {
+            assertNotNull(stream);
+            language = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+
+        for (String id : ModContent.ALL_BLOCK_IDS) {
+            assertTrue(
+                    language.contains("\"block.minescape." + id + "\""),
+                    "Missing English block name: " + id);
+        }
+        for (String id : ModContent.ALL_ITEM_IDS) {
+            assertTrue(
+                    language.contains("\"item.minescape." + id + "\""),
+                    "Missing English item name: " + id);
+        }
+        assertTrue(language.contains("\"itemGroup.minescape\""));
+        assertTrue(language.contains("\"key.minescape.skills\""));
+    }
+
     @Test
     void xpTableMatchesAuthenticRunescapeCurve() {
         assertEquals(0, XpTable.xpForLevel(1));
@@ -20,6 +57,72 @@ class MineScapeRpgTest {
         assertEquals(10, XpTable.levelForXp(1154));
         assertEquals(99, XpTable.levelForXp(13_034_431));
         assertEquals(99, XpTable.levelForXp(200_000_000));
+    }
+
+    @Test
+    void farmingPatchRulesOnlyPlantOnceGrowToMaturityAndRewardHarvests() {
+        assertEquals(1, FarmingPatchRules.plant(0).orElseThrow());
+        assertTrue(FarmingPatchRules.plant(1).isEmpty());
+        assertEquals(2, FarmingPatchRules.grow(1));
+        assertEquals(FarmingPatchRules.MAX_AGE, FarmingPatchRules.grow(FarmingPatchRules.MAX_AGE));
+        assertFalse(FarmingPatchRules.canHarvest(FarmingPatchRules.MAX_AGE - 1));
+        assertTrue(FarmingPatchRules.canHarvest(FarmingPatchRules.MAX_AGE));
+        assertEquals(25, FarmingPatchRules.HARVEST_XP);
+    }
+
+    @Test
+    void agilityCourseRequiresOrderedObstaclesAndPersistsLapProgress() {
+        PlayerSkillsData data = new PlayerSkillsData();
+
+        assertTrue(data.progressAgilityCourse("balance").isEmpty());
+        PlayerSkillsData.AgilityCourseProgress rope =
+            data.progressAgilityCourse("rope").orElseThrow();
+        assertEquals(5, rope.xpReward());
+        assertFalse(rope.lapCompleted());
+        assertEquals(1, rope.nextStep());
+        assertTrue(data.progressAgilityCourse("rope").isEmpty());
+
+        PlayerSkillsData restored = PlayerSkillsData.deserialize(data.serialize());
+        assertEquals(1, restored.getAgilityCourseStep());
+        assertTrue(restored.progressAgilityCourse("wall").isEmpty());
+        PlayerSkillsData.AgilityCourseProgress balance =
+            restored.progressAgilityCourse("balance").orElseThrow();
+        assertEquals(5, balance.xpReward());
+        assertEquals(2, balance.nextStep());
+
+        PlayerSkillsData.AgilityCourseProgress wall =
+            restored.progressAgilityCourse("wall").orElseThrow();
+        assertEquals(35, wall.xpReward());
+        assertTrue(wall.lapCompleted());
+        assertEquals(0, restored.getAgilityCourseStep());
+    }
+
+    @Test
+    void thievingAttemptsEnforceLevelsChanceAndBoundedLoot() {
+        ThievingRules.Attempt easySuccess =
+            ThievingRules.attempt(ThievingRules.Difficulty.EASY, 1, 0, 2);
+        assertEquals(ThievingRules.Outcome.SUCCESS, easySuccess.outcome());
+        assertEquals(15, easySuccess.xpReward());
+        assertEquals(3, easySuccess.coins());
+
+        ThievingRules.Attempt missedAttempt =
+            ThievingRules.attempt(ThievingRules.Difficulty.EASY, 1, 99, 0);
+        assertEquals(ThievingRules.Outcome.FAILURE, missedAttempt.outcome());
+        assertEquals(0, missedAttempt.xpReward());
+        assertEquals(0, missedAttempt.coins());
+
+        ThievingRules.Attempt underLevel =
+            ThievingRules.attempt(ThievingRules.Difficulty.MEDIUM, 19, 0, 0);
+        assertEquals(ThievingRules.Outcome.LEVEL_TOO_LOW, underLevel.outcome());
+
+        ThievingRules.Attempt mediumSuccess =
+            ThievingRules.attempt(ThievingRules.Difficulty.MEDIUM, 30, 69, 3);
+        assertEquals(ThievingRules.Outcome.SUCCESS, mediumSuccess.outcome());
+        assertEquals(5, mediumSuccess.coins());
+        assertTrue(ThievingRules.difficulty("unknown").isEmpty());
+        assertEquals(40, ThievingRules.PICKPOCKET_COOLDOWN_TICKS);
+        assertThrows(IllegalArgumentException.class,
+            () -> ThievingRules.attempt(ThievingRules.Difficulty.EASY, 1, 100, 0));
     }
 
     @Test
@@ -141,15 +244,75 @@ class MineScapeRpgTest {
     void playerDataMigratesV1ProfilesWithoutSlayerState() {
         PlayerSkillsData original = new PlayerSkillsData();
         original.addXp(Skill.MINING, 100);
-        String serializedV2 = original.serialize();
-        int taskFieldSeparator = serializedV2.lastIndexOf('|', serializedV2.lastIndexOf('|') - 1);
-        String serializedV1 = "v1|" + serializedV2.substring(3, taskFieldSeparator);
+        String[] parts = original.serialize().split("\\|", -1);
+        String serializedV1 = "v1|" + String.join("|", Arrays.copyOfRange(parts, 1, 10));
 
         PlayerSkillsData restored = PlayerSkillsData.deserialize(serializedV1);
 
         assertEquals(original.getXp(Skill.MINING), restored.getXp(Skill.MINING));
         assertFalse(restored.hasSlayerTask());
-        assertEquals("v2|", restored.serialize().substring(0, 3));
+        assertEquals("v4|", restored.serialize().substring(0, 3));
+    }
+
+    @Test
+    void questProgressCompletesAndRewardsOnlyOnceAcrossPersistence() {
+        PlayerSkillsData data = new PlayerSkillsData();
+        QuestCatalog.Quest quest = QuestCatalog.find("a_copper_beginning").orElseThrow();
+
+        assertFalse(data.startQuest("unknown"));
+        assertTrue(data.startQuest(quest.id()));
+        assertFalse(data.startQuest(quest.id()));
+        assertTrue(data.progressQuest("minecraft:stone").isEmpty());
+
+        PlayerSkillsData restored = PlayerSkillsData.deserialize(data.serialize());
+        assertEquals(0, restored.getActiveQuestProgress());
+        assertFalse(restored.isQuestCompleted(quest.id()));
+        for (int i = 0; i < quest.targetCount() - 1; i++) {
+            PlayerSkillsData.QuestProgress progress =
+                    restored.progressQuest(quest.targetBlockId()).orElseThrow();
+            assertEquals(i + 1, progress.progress());
+            assertFalse(progress.completed());
+        }
+
+        PlayerSkillsData.QuestProgress completed =
+                restored.progressQuest(quest.targetBlockId()).orElseThrow();
+        assertTrue(completed.completed());
+        assertEquals(quest.targetCount(), completed.progress());
+        PlayerSkillsData.LevelUpResult reward = restored.addXp(
+                completed.quest().rewardSkill(), completed.quest().rewardXp());
+        assertEquals(completed.quest().rewardXp(), reward.xpGained());
+        assertFalse(restored.hasActiveQuest());
+        assertTrue(restored.isQuestCompleted(quest.id()));
+        assertTrue(restored.progressQuest(quest.targetBlockId()).isEmpty());
+        assertFalse(restored.startQuest(quest.id()));
+        assertTrue(PlayerSkillsData.deserialize(restored.serialize()).isQuestCompleted(quest.id()));
+    }
+
+    @Test
+    void playerDataMigratesV2ProfilesWithoutQuestState() {
+        PlayerSkillsData original = new PlayerSkillsData();
+        String[] parts = original.serialize().split("\\|", -1);
+        String serializedV2 = "v2|" + String.join("|", Arrays.copyOfRange(parts, 1, 12));
+
+        PlayerSkillsData restored = PlayerSkillsData.deserialize(serializedV2);
+
+        assertFalse(restored.hasActiveQuest());
+        assertTrue(restored.getCompletedQuestIds().isEmpty());
+        assertEquals("v4|", restored.serialize().substring(0, 3));
+    }
+
+    @Test
+    void playerDataMigratesV3ProfilesWithoutAgilityCourseState() {
+        PlayerSkillsData original = new PlayerSkillsData();
+        original.startQuest("a_copper_beginning");
+        String[] parts = original.serialize().split("\\|", -1);
+        String serializedV3 = "v3|" + String.join("|", Arrays.copyOfRange(parts, 1, 15));
+
+        PlayerSkillsData restored = PlayerSkillsData.deserialize(serializedV3);
+
+        assertTrue(restored.hasActiveQuest());
+        assertEquals(0, restored.getAgilityCourseStep());
+        assertEquals("v4|", restored.serialize().substring(0, 3));
     }
 
     @Test

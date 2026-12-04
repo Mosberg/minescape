@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:stone_bricks",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "minescape:runecrafting_altar",
+    "count": 1
+  }
+}

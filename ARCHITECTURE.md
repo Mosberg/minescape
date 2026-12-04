@@ -58,10 +58,17 @@ Current server gameplay paths include:
 - Spellbook actions for Wind Strike, Fire Strike, High Alchemy, and Home
   Teleport, with rune checks.
 - A basic GP pouch, shop purchase actions, and simple monster drops.
+- A persistent quest framework with a single starter objective: mine three
+  MineScape copper ore veins for a one-time Mining XP reward. Progress and
+  completion are server-authoritative and exposed through `/minescape quest`
+  and `/minescape quest start <id>`.
+- A Runecrafting Altar that consumes one Rune Essence to create one Air Rune
+  and award 5 Runecrafting XP. The first recipe requires level 1; overflowing
+  outputs are dropped into the world rather than deleted.
 - Custom melee attack rolls for player-initiated attacks, with weapon Attack
   requirements, accuracy, max-hit rolls, and basic combat XP.
-- A fixed Slayer XP award for monster kills. There are no Slayer assignments,
-  level gates, or task system.
+- Level-gated Slayer assignments with matching monster progress, task
+  completion, persistence, and task XP.
 - Fishing XP for actual caught fish, Cooking XP when a player takes edible
   furnace output, and Firemaking XP when Flint and Steel successfully lights a
   fire adjacent to a log.

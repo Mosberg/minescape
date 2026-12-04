@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -23,6 +24,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -58,6 +62,26 @@ public final class MineScapeFabric implements ModInitializer {
             if (player instanceof ServerPlayer serverPlayer) {
                 MineScapeGameplay.onBlockBroken(world, serverPlayer, pos, state);
             }
+        });
+
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (world.isClientSide()
+                    || hand != InteractionHand.MAIN_HAND
+                    || !player.isShiftKeyDown()
+                    || player.isSpectator()
+                    || !(player instanceof ServerPlayer serverPlayer)) {
+                return InteractionResult.PASS;
+            }
+            String difficulty;
+            if (entity instanceof Villager villager && !villager.isBaby()) {
+                difficulty = "easy";
+            } else if (entity instanceof WanderingTrader) {
+                difficulty = "medium";
+            } else {
+                return InteractionResult.PASS;
+            }
+            MineScapeGameplay.onPickpocketNPC(serverPlayer, difficulty);
+            return InteractionResult.SUCCESS;
         });
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
@@ -104,6 +128,12 @@ public final class MineScapeFabric implements ModInitializer {
                 helper.assertTrue(
                     helper.getBlockState(pos).getLightEmission() >= 8,
                     "Prayer Altar must emit light level 8 or higher");
+                helper.assertTrue(
+                    MineScapeGameplay.block("runecrafting_altar").defaultBlockState().getLightEmission() >= 8,
+                    "Runecrafting Altar must emit light level 8 or higher");
+                helper.assertTrue(
+                    MineScapeGameplay.item("rune_essence") != net.minecraft.world.item.Items.AIR,
+                    "Rune Essence must be registered");
 
                 PlayerSkillsData data = new PlayerSkillsData();
                 data.addXp(Skill.MINING, 100);

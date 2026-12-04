@@ -8,12 +8,15 @@ import dev.mosberg.minescape.minescape.rpg.MineScapeEconomy;
 import dev.mosberg.minescape.minescape.rpg.MeleeCombatRules;
 import dev.mosberg.minescape.minescape.rpg.MeleeWeaponRules;
 import dev.mosberg.minescape.minescape.rpg.PlayerSkillsData;
+import dev.mosberg.minescape.minescape.rpg.QuestCatalog;
 import dev.mosberg.minescape.minescape.rpg.RangedCombatRules;
 import dev.mosberg.minescape.minescape.rpg.PrayerType;
+import dev.mosberg.minescape.minescape.rpg.RunecraftingCatalog;
 import dev.mosberg.minescape.minescape.rpg.SlayerTaskCatalog;
 import dev.mosberg.minescape.minescape.rpg.Skill;
 import dev.mosberg.minescape.minescape.rpg.SkillActivityXp;
 import dev.mosberg.minescape.minescape.rpg.SpellType;
+import dev.mosberg.minescape.minescape.rpg.ThievingRules;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -49,11 +52,14 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Core server-side RuneScape gameplay mechanics on Fabric.
  */
 public final class MineScapeGameplay {
+    private static final Map<ServerPlayer, Long> PICKPOCKET_COOLDOWNS = new WeakHashMap<>();
+
     enum FletchingFailure {
         NONE,
         UNKNOWN_RECIPE,
@@ -70,6 +76,24 @@ public final class MineScapeGameplay {
     ) {
         boolean succeeded() {
             return failure == FletchingFailure.NONE;
+        }
+    }
+
+    enum RunecraftingFailure {
+        NONE,
+        UNKNOWN_RECIPE,
+        LEVEL_TOO_LOW,
+        MISSING_ESSENCE
+    }
+
+    record RunecraftingResult(
+        RunecraftingFailure failure,
+        RunecraftingCatalog.Recipe recipe,
+        PlayerSkillsData.LevelUpResult xpResult,
+        ItemStack remainder
+    ) {
+        boolean succeeded() {
+            return failure == RunecraftingFailure.NONE;
         }
     }
 
@@ -132,6 +156,7 @@ public final class MineScapeGameplay {
 
     public static void onBlockBroken(Level level, ServerPlayer player, BlockPos pos, BlockState state) {
         Identifier blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        progressQuest(player, blockId.toString());
         if (Constants.MOD_ID.equals(blockId.getNamespace())) {
             Integer xp = ORE_MINING_XP.get(blockId.getPath());
             if (xp != null) {
@@ -153,6 +178,49 @@ public final class MineScapeGameplay {
         } else if (block == Blocks.DIAMOND_ORE || block == Blocks.DEEPSLATE_DIAMOND_ORE) {
             MineScapePlayerAttachment.awardXp(player, Skill.MINING, 105);
         }
+    }
+
+    public static boolean startQuest(ServerPlayer player, String questId) {
+        QuestCatalog.Quest quest = QuestCatalog.find(questId).orElse(null);
+        if (quest == null) {
+            player.sendSystemMessage(Component.literal("Unknown quest. Use /minescape quest to see available quests.")
+                .withStyle(ChatFormatting.RED));
+            return false;
+        }
+        PlayerSkillsData data = MineScapePlayerAttachment.get(player);
+        if (!data.startQuest(questId)) {
+            player.sendSystemMessage(Component.literal(
+                data.isQuestCompleted(questId)
+                    ? "You have already completed that quest."
+                    : "Finish your active quest before starting another.")
+                .withStyle(ChatFormatting.RED));
+            return false;
+        }
+        MineScapePlayerAttachment.save(player, data);
+        player.sendSystemMessage(Component.literal("Quest started: " + quest.name())
+            .withStyle(ChatFormatting.GREEN));
+        player.sendSystemMessage(Component.literal(
+            "Objective: mine " + quest.targetCount() + " MineScape copper ore veins.")
+            .withStyle(ChatFormatting.YELLOW));
+        return true;
+    }
+
+    private static void progressQuest(ServerPlayer player, String targetBlockId) {
+        PlayerSkillsData data = MineScapePlayerAttachment.get(player);
+        data.progressQuest(targetBlockId).ifPresent(progress -> {
+            if (progress.completed()) {
+                PlayerSkillsData.LevelUpResult reward = data.addXp(
+                    progress.quest().rewardSkill(), progress.quest().rewardXp());
+                MineScapePlayerAttachment.saveAndShowXp(player, data, progress.quest().rewardSkill(), reward);
+                player.sendSystemMessage(Component.literal("Quest complete: " + progress.quest().name())
+                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+            } else {
+                MineScapePlayerAttachment.save(player, data);
+                player.sendSystemMessage(Component.literal(
+                    progress.quest().name() + ": " + progress.progress() + "/" + progress.quest().targetCount())
+                    .withStyle(ChatFormatting.YELLOW));
+            }
+        });
     }
 
     /**
@@ -441,13 +509,52 @@ public final class MineScapeGameplay {
         MineScapePlayerAttachment.awardXp(player, Skill.CRAFTING, xp);
     }
 
-    /**
-     * Award Runecraft XP from rune crafting.
-     * Rune crafting is done at altars using essence.
-     */
-    public static void onRuneCrafted(ServerPlayer player, int essenceCount) {
-        int xp = essenceCount * 8;
-        MineScapePlayerAttachment.awardXp(player, Skill.RUNECRAFT, xp);
+    public static void useRunecraftingAltar(ServerPlayer player) {
+        PlayerSkillsData data = MineScapePlayerAttachment.get(player);
+        RunecraftingResult result = craftRunecrafting(player.getInventory(), data, "air");
+        if (!result.succeeded()) {
+            String message = switch (result.failure()) {
+                case UNKNOWN_RECIPE -> "This altar cannot craft that rune.";
+                case LEVEL_TOO_LOW -> "You need Runecrafting level " + result.recipe().requiredLevel() + ".";
+                case MISSING_ESSENCE -> "You need rune essence to craft air runes.";
+                case NONE -> throw new IllegalStateException("Successful Runecrafting result handled as a failure");
+            };
+            player.sendSystemMessage(Component.literal(message).withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (!result.remainder().isEmpty()) {
+            player.level().addFreshEntity(new ItemEntity(
+                player.level(), player.getX(), player.getY() + 0.5, player.getZ(), result.remainder()));
+        }
+        MineScapePlayerAttachment.saveAndShowXp(player, data, Skill.RUNECRAFT, result.xpResult());
+        player.sendSystemMessage(Component.literal("You craft an Air rune (+"
+            + result.xpResult().xpGained() + " Runecrafting XP).").withStyle(ChatFormatting.GREEN));
+        player.level().playSound(
+            null, player.blockPosition(), SoundEvents.UI_STONECUTTER_TAKE_RESULT,
+            SoundSource.BLOCKS, 0.8f, 1.0f);
+    }
+
+    static RunecraftingResult craftRunecrafting(
+        Inventory inventory,
+        PlayerSkillsData data,
+        String recipeId
+    ) {
+        RunecraftingCatalog.Recipe recipe = RunecraftingCatalog.find(recipeId).orElse(null);
+        if (recipe == null) {
+            return new RunecraftingResult(RunecraftingFailure.UNKNOWN_RECIPE, null, null, ItemStack.EMPTY);
+        }
+        if (data.getLevel(Skill.RUNECRAFT) < recipe.requiredLevel()) {
+            return new RunecraftingResult(RunecraftingFailure.LEVEL_TOO_LOW, recipe, null, ItemStack.EMPTY);
+        }
+        Item essence = item(recipe.inputItemId());
+        if (countItem(inventory, essence) == 0) {
+            return new RunecraftingResult(RunecraftingFailure.MISSING_ESSENCE, recipe, null, ItemStack.EMPTY);
+        }
+        removeItem(inventory, essence, 1);
+        ItemStack output = new ItemStack(item(recipe.outputItemId()), 1);
+        ItemStack remainder = inventory.add(output) ? ItemStack.EMPTY : output;
+        PlayerSkillsData.LevelUpResult xpResult = data.addXp(Skill.RUNECRAFT, recipe.xpReward());
+        return new RunecraftingResult(RunecraftingFailure.NONE, recipe, xpResult, remainder);
     }
 
     /**
@@ -455,30 +562,55 @@ public final class MineScapeGameplay {
      * Agility courses contain various obstacles that grant XP when crossed.
      */
     public static void onAgilityObstacleCrossed(ServerPlayer player, String obstacleType) {
-            int xp = 1;
-            switch (obstacleType) {
-                case "rope", "balance" -> xp = 5;
-                case "jar" -> xp = 10;
-                case "wall" -> xp = 15;
-                case "dying" -> xp = 20;
-            }
-        MineScapePlayerAttachment.awardXp(player, Skill.AGILITY, xp);
+        PlayerSkillsData data = MineScapePlayerAttachment.get(player);
+        PlayerSkillsData.AgilityCourseProgress progress =
+            data.progressAgilityCourse(obstacleType).orElse(null);
+        if (progress == null) {
+            return;
+        }
+        PlayerSkillsData.LevelUpResult result = data.addXp(Skill.AGILITY, progress.xpReward());
+        MineScapePlayerAttachment.saveAndShowXp(player, data, Skill.AGILITY, result);
     }
 
     /**
      * Award Thieving XP from pickpocketing NPCs.
      * Pickpocketing NPCs has a chance to grant Thieving XP based on NPC difficulty.
      */
-        public static void onPickpocketNPC(ServerPlayer player, String difficulty) {
-            int xp = 0;
-            switch (difficulty) {
-                case "easy" -> xp = 15;
-                case "medium" -> xp = 25;
-                case "hard" -> xp = 40;
-                case "master" -> xp = 60;
-                default -> xp = 1;
+        public static void onPickpocketNPC(ServerPlayer player, String difficultyId) {
+            ThievingRules.Difficulty difficulty = ThievingRules.difficulty(difficultyId).orElse(null);
+            if (difficulty == null) {
+                return;
             }
-        MineScapePlayerAttachment.awardXp(player, Skill.THIEVING, xp);
+            long gameTime = player.level().getGameTime();
+            if (gameTime < PICKPOCKET_COOLDOWNS.getOrDefault(player, Long.MIN_VALUE)) {
+                return;
+            }
+            PICKPOCKET_COOLDOWNS.put(player, gameTime + ThievingRules.PICKPOCKET_COOLDOWN_TICKS);
+
+            PlayerSkillsData data = MineScapePlayerAttachment.get(player);
+            ThievingRules.Attempt attempt = ThievingRules.attempt(
+                difficulty,
+                data.getLevel(Skill.THIEVING),
+                player.getRandom().nextInt(100),
+                player.getRandom().nextInt(100));
+            if (attempt.outcome() == ThievingRules.Outcome.LEVEL_TOO_LOW) {
+                player.sendSystemMessage(Component.literal(
+                    "You need Thieving level " + difficulty.requiredLevel() + " to pickpocket this trader.")
+                    .withStyle(ChatFormatting.RED));
+                return;
+            }
+            if (attempt.outcome() == ThievingRules.Outcome.FAILURE) {
+                player.sendSystemMessage(Component.literal("The trader noticed your attempt.").withStyle(ChatFormatting.RED));
+                return;
+            }
+
+            ItemStack coins = new ItemStack(item("gold_coins"), attempt.coins());
+            if (!player.getInventory().add(coins)) {
+                player.drop(coins, false, net.minecraft.util.Prediction.SERVER_ONLY);
+            }
+            MineScapePlayerAttachment.awardXp(player, Skill.THIEVING, attempt.xpReward());
+            player.sendSystemMessage(Component.literal("You stole " + attempt.coins() + " MineScape coins.")
+                .withStyle(ChatFormatting.GREEN));
     }
 
     /**

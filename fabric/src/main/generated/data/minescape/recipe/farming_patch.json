@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:dirt",
+    "minecraft:wheat_seeds"
+  ],
+  "result": {
+    "count": 1,
+    "id": "minescape:farming_patch"
+  }
+}

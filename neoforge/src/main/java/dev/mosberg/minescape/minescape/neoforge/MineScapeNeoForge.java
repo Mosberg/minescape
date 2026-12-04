@@ -30,6 +30,8 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ArrowItem;
@@ -61,6 +63,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -108,6 +111,24 @@ public final class MineScapeNeoForge {
                 helper.assertTrue(
                         helper.getBlockState(pos).getLightEmission(helper.getLevel(), helper.absolutePos(pos)) >= 8,
                         "Prayer Altar must emit light level 8 or higher");
+                helper.assertTrue(
+                        MineScapeNeoForgeGameplay.block("runecrafting_altar").defaultBlockState()
+                                .getLightEmission(helper.getLevel(), helper.absolutePos(pos)) >= 8,
+                        "Runecrafting Altar must emit light level 8 or higher");
+                helper.assertTrue(
+                        MineScapeNeoForgeGameplay.item("rune_essence") != net.minecraft.world.item.Items.AIR,
+                        "Rune Essence must be registered");
+                helper.assertTrue(
+                        MineScapeNeoForgeGameplay.block("farming_patch").defaultBlockState()
+                                .getValue(FarmingPatchBlock.AGE) == 0
+                                && MineScapeNeoForgeGameplay.item("guam_seed") != net.minecraft.world.item.Items.AIR
+                                && MineScapeNeoForgeGameplay.item("guam_leaf") != net.minecraft.world.item.Items.AIR,
+                        "The farming patch, seed, and harvest output must be registered");
+                helper.assertTrue(
+                        MineScapeNeoForgeGameplay.block("agility_rope") instanceof AgilityObstacleBlock
+                                && MineScapeNeoForgeGameplay.block("agility_balance") instanceof AgilityObstacleBlock
+                                && MineScapeNeoForgeGameplay.block("agility_wall") instanceof AgilityObstacleBlock,
+                        "All three ordered Agility course obstacles must be registered");
                 Item bow = MineScapeNeoForgeGameplay.item("magic_shortbow");
                 Item arrow = MineScapeNeoForgeGameplay.item("rune_arrows");
                 helper.assertTrue(bow instanceof BowItem && new ItemStack(bow).getMaxDamage() == 384,
@@ -186,6 +207,24 @@ public final class MineScapeNeoForge {
                                 && inventoryCount(player, MineScapeNeoForgeGameplay.item("bronze_arrows")) == 15
                                 && data.getXp(Skill.FLETCHING) == 68,
                         "A valid arrow action must consume materials, create a batch, and award XP");
+
+                PlayerSkillsData runecraftingData = new PlayerSkillsData();
+                MineScapeNeoForgeGameplay.RunecraftingResult missingEssence =
+                        MineScapeNeoForgeGameplay.craftRunecrafting(player.getInventory(), runecraftingData, "air");
+                helper.assertTrue(
+                        missingEssence.failure() == MineScapeNeoForgeGameplay.RunecraftingFailure.MISSING_ESSENCE
+                                && runecraftingData.getXp(Skill.RUNECRAFT) == 0,
+                        "The altar must not award XP when the player has no rune essence");
+                player.getInventory().add(new ItemStack(MineScapeNeoForgeGameplay.item("rune_essence")));
+                MineScapeNeoForgeGameplay.RunecraftingResult airRune =
+                        MineScapeNeoForgeGameplay.craftRunecrafting(
+                                player.getInventory(), runecraftingData, "air");
+                helper.assertTrue(
+                        airRune.succeeded()
+                                && inventoryCount(player, MineScapeNeoForgeGameplay.item("rune_essence")) == 0
+                                && inventoryCount(player, MineScapeNeoForgeGameplay.item("air_rune")) == 1
+                                && runecraftingData.getXp(Skill.RUNECRAFT) == airRune.recipe().xpReward(),
+                        "A valid altar craft must consume essence, create an air rune, and award XP");
                 helper.succeed();
             });
 
@@ -201,6 +240,21 @@ public final class MineScapeNeoForge {
                 helper.assertTrue(
                         "zombie".equals(restored.getSlayerTaskId()) && restored.getSlayerTaskRemaining() == 10,
                         "NeoForge player attachments must persist Slayer task progress");
+
+                helper.assertTrue(
+                        restored.startQuest("a_copper_beginning"),
+                        "A new player must be able to start the copper quest");
+                for (int i = 0; i < 3; i++) {
+                    restored.progressQuest("minescape:copper_ore_vein");
+                }
+                restored.addXp(Skill.MINING, 60);
+                player.setData(SKILLS_DATA.get(), restored.serialize());
+                restored = PlayerSkillsData.deserialize(player.getData(SKILLS_DATA.get()));
+                helper.assertTrue(
+                        restored.isQuestCompleted("a_copper_beginning")
+                                && restored.getXp(Skill.MINING) == 60
+                                && restored.progressQuest("minescape:copper_ore_vein").isEmpty(),
+                        "NeoForge player attachments must persist completed quests without repeat rewards");
 
                 MeleeCombatState combatState = player.getData(MELEE_COMBAT_STATE.get());
                 helper.assertTrue(
@@ -278,6 +332,8 @@ public final class MineScapeNeoForge {
                                     MineScapeNeoForgeGameplay.useAnvil(serverPlayer, InteractionHand.MAIN_HAND, pos);
                                 case "fletching_table" ->
                                     MineScapeNeoForgeGameplay.openFletchingTable(serverPlayer);
+                                case "runecrafting_altar" ->
+                                    MineScapeNeoForgeGameplay.useRunecraftingAltar(serverPlayer);
                                 default -> {
                                 }
                             }
@@ -285,6 +341,39 @@ public final class MineScapeNeoForge {
                         }
                     };
                 });
+                ITEMS.register(name, () -> new BlockItem(block.get(),
+                        new Item.Properties().setId(ResourceKey.create(Registries.ITEM,
+                                Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))));
+            }
+
+            @Override
+            public void registerFarmingPatch(String name, float strength) {
+                DeferredBlock<Block> block = BLOCKS.register(name, () -> new FarmingPatchBlock(
+                        BlockBehaviour.Properties.of()
+                                .setId(ResourceKey.create(Registries.BLOCK,
+                                        Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
+                                .strength(strength, 2.0f)
+                                .sound(SoundType.GRAVEL),
+                        (player, xp) -> {
+                            if (player instanceof ServerPlayer serverPlayer) {
+                                MineScapeNeoForgeGameplay.awardXp(serverPlayer, Skill.FARMING, xp);
+                            }
+                        }));
+                ITEMS.register(name, () -> new BlockItem(block.get(),
+                        new Item.Properties().setId(ResourceKey.create(Registries.ITEM,
+                                Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))));
+            }
+
+            @Override
+            public void registerAgilityObstacle(String name, String obstacleType) {
+                DeferredBlock<Block> block = BLOCKS.register(name, () -> new AgilityObstacleBlock(
+                        BlockBehaviour.Properties.of()
+                                .setId(ResourceKey.create(Registries.BLOCK,
+                                        Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))
+                                .strength(1.5f)
+                                .sound(SoundType.WOOD),
+                        obstacleType,
+                        MineScapeNeoForgeGameplay::onAgilityObstacleCrossed));
                 ITEMS.register(name, () -> new BlockItem(block.get(),
                         new Item.Properties().setId(ResourceKey.create(Registries.ITEM,
                                 Identifier.fromNamespaceAndPath(Constants.MOD_ID, name)))));
@@ -490,6 +579,25 @@ public final class MineScapeNeoForge {
                     event.setCanceled(true);
                 }
             }
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract event) -> {
+            if (!(event.getEntity() instanceof ServerPlayer player)
+                    || event.getHand() != InteractionHand.MAIN_HAND
+                    || !player.isShiftKeyDown()
+                    || player.isSpectator()) {
+                return;
+            }
+            String difficulty;
+            if (event.getTarget() instanceof Villager villager && !villager.isBaby()) {
+                difficulty = "easy";
+            } else if (event.getTarget() instanceof WanderingTrader) {
+                difficulty = "medium";
+            } else {
+                return;
+            }
+            MineScapeNeoForgeGameplay.onPickpocketNPC(player, difficulty);
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
         });
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer serverPlayer) {

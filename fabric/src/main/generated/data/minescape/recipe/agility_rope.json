@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:scaffolding",
+    "minecraft:lead"
+  ],
+  "result": {
+    "count": 1,
+    "id": "minescape:agility_rope"
+  }
+}
