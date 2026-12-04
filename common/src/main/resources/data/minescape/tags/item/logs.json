@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minescape:logs",
+    "minescape:oak_logs",
+    "minescape:willow_logs",
+    "minescape:maple_logs",
+    "minescape:yew_logs",
+    "minescape:magic_logs"
+  ]
+}

@@ -19,12 +19,17 @@ import java.util.List;
 
 public final class MineScapeClient implements ClientModInitializer {
     private static KeyMapping openSkillsKey;
+    private static KeyMapping openAssetBrowserKey;
 
     @Override
     public void onInitializeClient() {
         openSkillsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key.minescape.skills",
             InputConstants.KEY_K,
+            KeyMapping.Category.GAMEPLAY));
+        openAssetBrowserKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+            "key.minescape.assets",
+            InputConstants.KEY_O,
             KeyMapping.Category.GAMEPLAY));
 
         ClientPlayNetworking.registerGlobalReceiver(MineScapeNetworking.SyncSkillsPayload.TYPE, (payload, context) ->
@@ -42,6 +47,11 @@ public final class MineScapeClient implements ClientModInitializer {
             while (openSkillsKey.consumeClick()) {
                 if (client.player != null) {
                     client.setScreenAndShow(new MineScapeSkillsScreen());
+                }
+            }
+            while (openAssetBrowserKey.consumeClick()) {
+                if (client.player != null) {
+                    client.setScreenAndShow(new MineScapeAssetBrowserScreen());
                 }
             }
         });

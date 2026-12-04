@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "#minescape:logs",
+    "minescape:arrow_shafts",
+    "minescape:feathers",
+    "minescape:bow_string"
+  ]
+}

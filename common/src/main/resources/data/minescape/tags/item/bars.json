@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "minescape:bronze_bar",
+    "minescape:mithril_bar",
+    "minescape:adamantite_bar",
+    "minescape:runite_bar"
+  ]
+}

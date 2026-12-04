@@ -58,3 +58,40 @@ task and award its Slayer XP.
 The loader HUDs and journals use the OSRS style guide's text palette and shadow
 conventions. The local `.assets/MineScapeSprites` cache images are not packaged:
 their redistribution rights and sprite-ID mapping are not documented.
+
+## Local sprite library
+
+The ignored `assets/` cache can be used as a private resource pack without
+copying Jagex images into MineScape or its release artifacts. With Node.js and
+Java 25 available, build it outside the repository:
+
+```powershell
+node .\scripts\build_minescape_sprite_pack.mjs --output "$env:APPDATA\.minecraft\resourcepacks\MineScapeSprites"
+```
+
+If that output folder already exists, choose another name or remove the old
+pack yourself before rebuilding. In Minecraft, activate **MineScapeSprites**
+under **Options > Resource Packs**, then press **O** in a world to open the
+MineScape Sprite Library. Search covers names, categories, IDs, and tags;
+the Category, Prev, and Next controls browse the full cache. The pack contains
+all manifest-listed images and converts GIFs to their first frame. Existing
+MineScape item textures are replaced only through explicit canonical item-ID
+and category mappings; the builder also supplies external item models where
+needed, while preserving the vanilla bow pull-state definitions. The Skills,
+Prayers, Magic, Shop, and Fletching screens draw their matching sprites when
+the pack is active and retain their text UI when it is not. These features work
+on Fabric and NeoForge.
+
+Shared item tags classify the registered ores, bars, weapons, armor, food,
+runes, farming items, and fletching materials. MineScape blocks are also added
+to the matching vanilla pickaxe, axe, and shovel mining tags.
+
+The cache contains static 2D sprites, not entity geometry, animation data, or
+gameplay definitions. It is therefore used for item/UI artwork and browsing;
+blockstates, block textures, recipes, loot, test structures, and entity models
+remain tied to the mod's existing definitions rather than being inferred from
+unrelated icons.
+
+This is a local-use workflow only. Do not commit the generated pack or
+redistribute the cached images. The pack format is pinned to this project's
+Minecraft 26.3 target.

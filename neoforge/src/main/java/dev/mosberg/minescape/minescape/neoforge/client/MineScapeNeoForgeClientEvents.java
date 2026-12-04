@@ -24,6 +24,7 @@ import net.neoforged.neoforge.common.NeoForge;
 @EventBusSubscriber(modid = Constants.MOD_ID, value = Dist.CLIENT)
 public final class MineScapeNeoForgeClientEvents {
     private static KeyMapping openSkillsKey;
+    private static KeyMapping openAssetBrowserKey;
 
     private MineScapeNeoForgeClientEvents() {}
 
@@ -45,6 +46,11 @@ public final class MineScapeNeoForgeClientEvents {
             InputConstants.KEY_K,
             KeyMapping.Category.GAMEPLAY);
         event.register(openSkillsKey);
+        openAssetBrowserKey = new KeyMapping(
+            "key.minescape.assets",
+            InputConstants.KEY_O,
+            KeyMapping.Category.GAMEPLAY);
+        event.register(openAssetBrowserKey);
     }
 
     @SubscribeEvent
@@ -67,6 +73,11 @@ public final class MineScapeNeoForgeClientEvents {
         while (openSkillsKey != null && openSkillsKey.consumeClick()) {
             if (client.player != null) {
                 client.setScreenAndShow(new MineScapeNeoForgeSkillsScreen());
+            }
+        }
+        while (openAssetBrowserKey != null && openAssetBrowserKey.consumeClick()) {
+            if (client.player != null) {
+                client.setScreenAndShow(new MineScapeAssetBrowserScreen());
             }
         }
     }

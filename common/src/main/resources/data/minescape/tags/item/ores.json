@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minescape:copper_ore",
+    "minescape:tin_ore",
+    "minescape:mithril_ore",
+    "minescape:adamantite_ore",
+    "minescape:runite_ore"
+  ]
+}

@@ -99,5 +99,6 @@
   "item.minescape.yew_longbow": "Yew Longbow",
   "item.minescape.yew_shortbow": "Yew Shortbow",
   "itemGroup.minescape": "MineScape",
-  "key.minescape.skills": "Open MineScape Journal"
+  "key.minescape.skills": "Open MineScape Journal",
+  "key.minescape.assets": "Open MineScape Sprite Library"
 }

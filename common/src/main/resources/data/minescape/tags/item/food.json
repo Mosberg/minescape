@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minescape:raw_shrimp",
+    "minescape:cooked_shrimp",
+    "minescape:raw_lobster",
+    "minescape:cooked_lobster",
+    "minescape:raw_shark",
+    "minescape:cooked_shark"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "minescape:agility_rope",
+    "minescape:agility_balance",
+    "minescape:agility_wall"
+  ]
+}

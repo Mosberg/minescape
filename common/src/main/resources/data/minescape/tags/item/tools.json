@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "minescape:bronze_pickaxe",
+    "minescape:rune_pickaxe",
+    "minescape:dragon_pickaxe"
+  ]
+}

@@ -50,6 +50,15 @@ has a usable training method. See [ARCHITECTURE.md](ARCHITECTURE.md) for details
   copies plus a reversible ID/feature manifest under
   `.assets/MineScapeSprites/Organized`. Categories describe visual shape and
   alpha only; they do not claim semantic item identification.
+- [x] Add an external, private resource-pack builder for the ignored image
+  cache and a searchable, paginated in-game sprite library on Fabric and
+  NeoForge. Only explicit canonical ID/category mappings override existing
+  item models; cached Jagex images remain outside the mod and repository.
+- [x] Connect matching skill, prayer, spell, shop, and fletching sprites to
+  both loaders' existing client screens with text fallback when the pack is
+  inactive.
+- [x] Add shared item classification tags and vanilla block harvest-tool tags
+  for the registered MineScape content.
 - [ ] Keep extracted OSRS/Jagex art out of MineScape game assets unless
   Jagex explicitly permits its use in this project. The
   [Fan Content Policy](https://legal.jagex.com/docs/policies/fan-content-policy.md)

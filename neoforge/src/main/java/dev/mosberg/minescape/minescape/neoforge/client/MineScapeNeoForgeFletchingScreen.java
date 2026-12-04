@@ -75,12 +75,13 @@ public final class MineScapeNeoForgeFletchingScreen extends Screen {
         boolean canCraft = fletchingLevel >= recipe.requiredLevel();
         String label = recipe.displayName() + " (Lvl " + recipe.requiredLevel() + ")"
             + (compact ? "" : " - " + recipe.requirementSummary());
+        int iconOffset = Math.min(20, Math.max(0, buttonWidth - 1));
         addRenderableWidget(Button.builder(optionLabel(label, canCraft), button -> {
             if (canCraft) {
                 ClientPacketDistributor.sendToServer(
                     new MineScapeNetworking.ActionRequestPayload(action, recipe.outputId()));
             }
-        }).bounds(buttonLeft, buttonY, buttonWidth, 20).build());
+        }).bounds(buttonLeft + iconOffset, buttonY, Math.max(1, buttonWidth - iconOffset), 20).build());
     }
 
     private static Component optionLabel(String label, boolean canCraft) {
@@ -139,6 +140,19 @@ public final class MineScapeNeoForgeFletchingScreen extends Screen {
 
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
+        int bodyY = compactLayout ? 38 : panelWidth < 300 ? 88 : 74;
+        int bodyBottom = this.height - (compactLayout ? 36 : 48);
+        int visibleRows = Math.max(1, (Math.max(20, bodyBottom - bodyY) - 20) / 24 + 1);
+        var recipes = activeTab == Tab.BOWS ? FletchingRecipes.bows() : FletchingRecipes.arrows();
+        int end = Math.min(recipes.size(), scrollOffset + visibleRows);
+        int buttonWidth = Math.max(1, Math.min(340, panelWidth - 24));
+        int buttonLeft = centerX - buttonWidth / 2;
+        for (int i = scrollOffset; i < end; i++) {
+            MineScapeUiAssets.draw(
+                graphics, "item/" + recipes.get(i).outputId(),
+                buttonLeft + 2, bodyY + (i - scrollOffset) * 24 + 2, 16);
+        }
+
         PlayerSkillsData data = MineScapeNeoForgeClientState.skills();
         int fletchingLevel = data.getLevel(Skill.FLETCHING);
         int fletchingXp = data.getXp(Skill.FLETCHING);
@@ -165,7 +179,6 @@ public final class MineScapeNeoForgeFletchingScreen extends Screen {
             }
         }
 
-        int bodyBottom = this.height - (compactLayout ? 36 : 48);
         if (maxScrollOffset() > 0) {
             MineScapeUiStyle.drawCenteredText(
                 graphics, this.font, "Scroll to see more", centerX,

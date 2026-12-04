@@ -92,6 +92,7 @@ public final class MineScapeDataProvider implements DataProvider {
         JsonObject lang = new JsonObject();
         lang.addProperty("itemGroup.minescape", "MineScape");
         lang.addProperty("key.minescape.skills", "Open MineScape Journal");
+        lang.addProperty("key.minescape.assets", "Open MineScape Sprite Library");
 
         for (String blockId : ModContent.ALL_BLOCK_IDS) {
             lang.addProperty("block.minescape." + blockId, toTitleCase(blockId));

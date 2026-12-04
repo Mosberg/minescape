@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "minescape:rune_helmet",
+    "minescape:rune_platebody",
+    "minescape:rune_platelegs",
+    "minescape:rune_boots"
+  ]
+}

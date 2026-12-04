@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "#minescape:ores",
+    "#minescape:bars",
+    "minescape:rune_essence",
+    "#minescape:logs"
+  ]
+}

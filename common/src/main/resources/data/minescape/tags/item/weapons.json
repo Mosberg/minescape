@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "minescape:staff_of_fire",
+    "minescape:bronze_scimitar",
+    "minescape:iron_scimitar",
+    "minescape:steel_scimitar",
+    "minescape:mithril_scimitar",
+    "minescape:adamant_scimitar",
+    "minescape:rune_scimitar",
+    "minescape:dragon_scimitar",
+    "minescape:abyssal_whip",
+    "#minescape:bows"
+  ]
+}

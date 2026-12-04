@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minescape:air_rune",
+    "minescape:fire_rune",
+    "minescape:mind_rune",
+    "minescape:nature_rune",
+    "minescape:law_rune"
+  ]
+}

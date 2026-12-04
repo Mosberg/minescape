@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minescape:copper_ore_vein",
+    "minescape:tin_ore_vein",
+    "minescape:mithril_ore_vein",
+    "minescape:adamantite_ore_vein",
+    "minescape:runite_ore_vein",
+    "minescape:runescape_anvil",
+    "minescape:prayer_altar",
+    "minescape:lumbridge_lodestone",
+    "minescape:runecrafting_altar"
+  ]
+}

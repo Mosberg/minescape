@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "minescape:shortbow",
+    "minescape:oak_shortbow",
+    "minescape:willow_shortbow",
+    "minescape:maple_shortbow",
+    "minescape:yew_shortbow",
+    "minescape:magic_shortbow",
+    "minescape:longbow",
+    "minescape:oak_longbow",
+    "minescape:willow_longbow",
+    "minescape:maple_longbow",
+    "minescape:yew_longbow",
+    "minescape:magic_longbow"
+  ]
+}

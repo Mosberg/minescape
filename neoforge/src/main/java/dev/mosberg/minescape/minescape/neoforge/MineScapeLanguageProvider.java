@@ -14,6 +14,7 @@ public final class MineScapeLanguageProvider extends LanguageProvider {
     protected void addTranslations() {
         add("itemGroup.minescape", "MineScape");
         add("key.minescape.skills", "Open MineScape Journal");
+        add("key.minescape.assets", "Open MineScape Sprite Library");
         for (String id : ModContent.ALL_ITEM_IDS) {
             add("item.minescape." + id, toTitleCase(id));
         }

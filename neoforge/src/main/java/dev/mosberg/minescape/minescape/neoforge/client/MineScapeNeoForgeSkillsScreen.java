@@ -77,6 +77,7 @@ public final class MineScapeNeoForgeSkillsScreen extends Screen {
         int endRow = Math.min(rowCount, scrollOffset + visibleRows);
         int contentLeft = centerX - panelWidth / 2 + 8;
         int contentWidth = Math.max(1, panelWidth - 16);
+        int iconOffset = Math.min(22, Math.max(0, contentWidth - 1));
         int cellGap = 4;
         int cellWidth = Math.max(1, (contentWidth - cellGap * (itemColumns - 1)) / itemColumns);
 
@@ -88,7 +89,8 @@ public final class MineScapeNeoForgeSkillsScreen extends Screen {
                 addRenderableWidget(Button.builder(Component.literal(label), button ->
                     ClientPacketDistributor.sendToServer(
                         new MineScapeNetworking.ActionRequestPayload("prayer", prayer.id())))
-                    .bounds(contentLeft, bodyY + (i - scrollOffset) * rowGap, contentWidth, 20).build());
+                    .bounds(contentLeft + iconOffset, bodyY + (i - scrollOffset) * rowGap,
+                        Math.max(1, contentWidth - iconOffset), 20).build());
             }
         } else if (activeTab == Tab.MAGIC) {
             SpellType[] spells = SpellType.values();
@@ -101,7 +103,8 @@ public final class MineScapeNeoForgeSkillsScreen extends Screen {
                     if (spell == SpellType.HOME_TELEPORT) {
                         onClose();
                     }
-                }).bounds(contentLeft, bodyY + (i - scrollOffset) * rowGap, contentWidth, 20).build());
+                }).bounds(contentLeft + iconOffset, bodyY + (i - scrollOffset) * rowGap,
+                    Math.max(1, contentWidth - iconOffset), 20).build());
             }
         } else if (activeTab == Tab.SHOP) {
             int i = 0;
@@ -110,11 +113,13 @@ public final class MineScapeNeoForgeSkillsScreen extends Screen {
                 if (row >= scrollOffset && row < endRow) {
                     int col = i % itemColumns;
                     String label = offer.displayName() + " (" + offer.priceGp() + " gp)";
+                    int cellIconOffset = Math.min(22, Math.max(0, cellWidth - 1));
                     addRenderableWidget(Button.builder(Component.literal(label), button ->
                         ClientPacketDistributor.sendToServer(
                             new MineScapeNetworking.ActionRequestPayload("buy", offer.itemId())))
-                        .bounds(contentLeft + col * (cellWidth + cellGap),
-                            bodyY + (row - scrollOffset) * rowGap, cellWidth, 20).build());
+                        .bounds(contentLeft + col * (cellWidth + cellGap) + cellIconOffset,
+                            bodyY + (row - scrollOffset) * rowGap,
+                            Math.max(1, cellWidth - cellIconOffset), 20).build());
                 }
                 i++;
             }
@@ -222,23 +227,50 @@ public final class MineScapeNeoForgeSkillsScreen extends Screen {
                 int y = bodyY + (row - firstRow) * rowGap;
 
                 graphics.fill(x, y, x + cellWidth, y + 28, 0xCC1E1913);
+                boolean hasIcon = MineScapeUiAssets.draw(
+                    graphics, "sprites/skills/skill-" + skill.id(), x + 4, y + 6, 16);
                 int level = data.getLevel(skill);
                 int xp = data.getXp(skill);
                 float progress = XpTable.progressToNextLevel(xp);
+                int textLeft = hasIcon ? x + 25 : x + 6;
+                int xpValueLeft = hasIcon ? x + 44 : x + 26;
 
                 MineScapeUiStyle.drawText(
-                    graphics, this.font, skill.displayName(), x + 6, y + 4, MineScapeUiStyle.LABEL);
+                    graphics, this.font, skill.displayName(), textLeft, y + 4, MineScapeUiStyle.LABEL);
                 MineScapeUiStyle.drawText(
                     graphics, this.font, level + "/99", x + cellWidth - 34, y + 4, MineScapeUiStyle.VALUE);
-                MineScapeUiStyle.drawText(graphics, this.font, "XP:", x + 6, y + 15, MineScapeUiStyle.LABEL);
+                MineScapeUiStyle.drawText(graphics, this.font, "XP:", textLeft, y + 15, MineScapeUiStyle.LABEL);
                 MineScapeUiStyle.drawText(
-                    graphics, this.font, String.format("%,d", xp), x + 26, y + 15, MineScapeUiStyle.VALUE);
+                    graphics, this.font, String.format("%,d", xp), xpValueLeft, y + 15, MineScapeUiStyle.VALUE);
 
                 graphics.fill(x + 4, y + 25, x + cellWidth - 4, y + 27, MineScapeUiStyle.PROGRESS_TRACK);
                 int barWidth = Math.round((cellWidth - 8) * progress);
                 if (barWidth > 0) {
                     graphics.fill(x + 4, y + 25, x + 4 + barWidth, y + 27, MineScapeUiStyle.SUCCESS);
                 }
+            }
+        } else if (activeTab == Tab.PRAYER) {
+            PrayerType[] prayers = PrayerType.values();
+            int visibleRows = Math.max(1,
+                (Math.max(20, bodyBottom - bodyY) - 20) / 24 + 1);
+            int endRow = Math.min(prayers.length, scrollOffset + visibleRows);
+            for (int i = scrollOffset; i < endRow; i++) {
+                MineScapeUiAssets.draw(
+                    graphics, "sprites/prayers/prayer-" + prayers[i].id(),
+                    centerX - panelWidth / 2 + 10, bodyY + (i - scrollOffset) * 24 + 2, 16);
+            }
+        } else if (activeTab == Tab.MAGIC) {
+            SpellType[] spells = SpellType.values();
+            int visibleRows = Math.max(1,
+                (Math.max(20, bodyBottom - bodyY) - 20) / 26 + 1);
+            int endRow = Math.min(spells.length, scrollOffset + visibleRows);
+            for (int i = scrollOffset; i < endRow; i++) {
+                String spriteId = spells[i] == SpellType.HIGH_ALCHEMY
+                    ? "high_level_alchemy"
+                    : spells[i].id();
+                MineScapeUiAssets.draw(
+                    graphics, "sprites/spells/spell-" + spriteId,
+                    centerX - panelWidth / 2 + 10, bodyY + (i - scrollOffset) * 26 + 2, 16);
             }
         } else if (activeTab == Tab.SHOP) {
             MineScapeUiStyle.drawCenteredText(
@@ -249,6 +281,27 @@ public final class MineScapeNeoForgeSkillsScreen extends Screen {
                 bodyY - 12,
                 MineScapeUiStyle.LABEL
             );
+            int itemColumns = panelWidth >= 340 ? 2 : 1;
+            int cellGap = 4;
+            int contentWidth = Math.max(1, panelWidth - 16);
+            int cellWidth = Math.max(1, (contentWidth - cellGap * (itemColumns - 1)) / itemColumns);
+            int visibleRows = Math.max(1,
+                (Math.max(20, bodyBottom - bodyY) - 20) / 24 + 1);
+            int endRow = scrollOffset + visibleRows;
+            int contentLeft = centerX - panelWidth / 2 + 8;
+            int itemIndex = 0;
+            for (MineScapeEconomy.ShopOffer offer : MineScapeEconomy.shopOffers().values()) {
+                int row = itemIndex / itemColumns;
+                if (row >= scrollOffset && row < endRow) {
+                    int col = itemIndex % itemColumns;
+                    MineScapeUiAssets.draw(
+                        graphics, "item/" + offer.itemId(),
+                        contentLeft + col * (cellWidth + cellGap) + 2,
+                        bodyY + (row - scrollOffset) * 24 + 2,
+                        16);
+                }
+                itemIndex++;
+            }
         }
 
         if (maxScrollOffset() > 0) {

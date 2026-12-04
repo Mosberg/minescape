@@ -42,6 +42,33 @@ class MineScapeRpgTest {
         }
         assertTrue(language.contains("\"itemGroup.minescape\""));
         assertTrue(language.contains("\"key.minescape.skills\""));
+        assertTrue(language.contains("\"key.minescape.assets\""));
+    }
+
+    @Test
+    void contentTagsClassifyRegisteredItemsAndBlockHarvestTools() throws IOException {
+        assertTagContains("/data/minescape/tags/item/ores.json",
+            "minescape:copper_ore", "minescape:tin_ore", "minescape:runite_ore");
+        assertTagContains("/data/minescape/tags/item/weapons.json",
+            "minescape:abyssal_whip", "#minescape:bows");
+        assertTagContains("/data/minecraft/tags/item/arrows.json",
+            "minescape:bronze_arrows", "minescape:rune_arrows");
+        assertTagContains("/data/minecraft/tags/block/mineable/pickaxe.json",
+            "minescape:copper_ore_vein", "minescape:runite_ore_vein");
+        assertTagContains("/data/minecraft/tags/block/mineable/shovel.json",
+            "minescape:farming_patch");
+    }
+
+    private static void assertTagContains(String resourcePath, String... values) throws IOException {
+        String tag;
+        try (InputStream stream = MineScapeRpgTest.class.getResourceAsStream(resourcePath)) {
+            assertNotNull(stream, "Missing tag resource: " + resourcePath);
+            tag = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        for (String value : values) {
+            assertTrue(tag.contains("\"" + value + "\""),
+                "Missing tag value " + value + " in " + resourcePath);
+        }
     }
 
     @Test
