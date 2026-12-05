@@ -131,9 +131,7 @@ public final class MineScapeNeoForgeFletchingScreen extends Screen {
         boolean compactLayout = this.height < 180;
         int panelTop = compactLayout ? 2 : 16;
         int panelBottom = this.height - (compactLayout ? 2 : 12);
-        graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelBottom, MineScapeUiStyle.PANEL);
-        graphics.fill(panelLeft + 2, panelTop + 2, panelLeft + panelWidth - 2, panelBottom - 2,
-            MineScapeUiStyle.PANEL_INNER);
+        MineScapeUiStyle.drawPanel(graphics, panelLeft, panelTop, panelWidth, panelBottom - panelTop);
         int tabWidth = Math.max(36, (panelWidth - 20) / 2);
         int tabTop = compactLayout ? 4 : 18;
         int tabHeight = compactLayout ? 16 : 20;

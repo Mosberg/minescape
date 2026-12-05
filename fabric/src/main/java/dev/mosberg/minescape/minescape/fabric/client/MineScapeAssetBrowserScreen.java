@@ -195,9 +195,7 @@ public final class MineScapeAssetBrowserScreen extends Screen {
         int panelWidth = MineScapeUiStyle.panelWidth(this.width);
         int panelTop = 2;
         int panelBottom = this.height - 2;
-        graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelBottom, MineScapeUiStyle.PANEL);
-        graphics.fill(panelLeft + 2, panelTop + 2, panelLeft + panelWidth - 2, panelBottom - 2,
-            MineScapeUiStyle.PANEL_INNER);
+        MineScapeUiStyle.drawPanel(graphics, panelLeft, panelTop, panelWidth, panelBottom - panelTop);
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         MineScapeUiStyle.drawCenteredText(
@@ -239,7 +237,7 @@ public final class MineScapeAssetBrowserScreen extends Screen {
             int visibleIndex = index - firstIndex;
             int x = contentLeft + visibleIndex % cols * (cellWidth + 4);
             int y = GRID_TOP + visibleIndex / cols * CELL_HEIGHT;
-            graphics.fill(x, y, x + cellWidth, y + CELL_HEIGHT - 2, 0xCC1E1913);
+            graphics.fill(x, y, x + cellWidth, y + CELL_HEIGHT - 2, MineScapeUiStyle.CARD);
 
             Identifier texture = Identifier.fromNamespaceAndPath(
                 Constants.MOD_ID,

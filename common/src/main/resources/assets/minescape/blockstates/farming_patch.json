@@ -1,28 +1,28 @@
 {
   "variants": {
     "age=0": {
-      "model": "minecraft:block/farmland"
+      "model": "minescape:block/farming_patch_stage_0"
     },
     "age=1": {
-      "model": "minescape:block/farming_patch"
+      "model": "minescape:block/farming_patch_stage_1"
     },
     "age=2": {
-      "model": "minescape:block/farming_patch"
+      "model": "minescape:block/farming_patch_stage_2"
     },
     "age=3": {
-      "model": "minescape:block/farming_patch"
+      "model": "minescape:block/farming_patch_stage_3"
     },
     "age=4": {
-      "model": "minescape:block/farming_patch"
+      "model": "minescape:block/farming_patch_stage_4"
     },
     "age=5": {
-      "model": "minescape:block/farming_patch"
+      "model": "minescape:block/farming_patch_stage_5"
     },
     "age=6": {
-      "model": "minescape:block/farming_patch"
+      "model": "minescape:block/farming_patch_stage_6"
     },
     "age=7": {
-      "model": "minescape:block/farming_patch"
+      "model": "minescape:block/farming_patch_stage_7"
     }
   }
 }

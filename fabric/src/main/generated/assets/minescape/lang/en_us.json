@@ -99,5 +99,9 @@
   "item.minescape.yew_longbow": "Yew Longbow",
   "item.minescape.yew_shortbow": "Yew Shortbow",
   "itemGroup.minescape": "MineScape",
-  "key.minescape.skills": "Open MineScape Journal"
+  "key.minescape.assets": "Open MineScape Sprite Library",
+  "key.minescape.skills": "Open MineScape Journal",
+  "key.minescape.toggle_hud": "Toggle MineScape HUD",
+  "message.minescape.hud_disabled": "MineScape HUD hidden",
+  "message.minescape.hud_enabled": "MineScape HUD enabled"
 }

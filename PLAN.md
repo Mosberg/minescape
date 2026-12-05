@@ -10,11 +10,12 @@ scope; they are not claims that the requested systems already exist.
 ## Current implementation
 
 The project has common RPG data, 24 skill identifiers, XP and combat formula
-helpers, shared content declarations, basic mining/woodcutting/smithing/prayer/
-magic/shop mechanics, and prototype melee combat. Fabric has the current client
-journal, HUD, fletching UI, and broader datagen provider. NeoForge has server
-integration and language datagen but no equivalent client UI or fletching
-handler. Several skills have XP helper methods without any connected activity.
+helpers, shared content declarations, mining/woodcutting/smithing/prayer/
+magic/shop mechanics, quests, runecrafting, farming, agility, thieving,
+and prototype melee combat. Fabric and NeoForge both have client journals,
+HUDs, and Fletching screens. Fabric provides the broader datagen provider;
+NeoForge currently provides English language datagen only. Several skills
+still have XP helper methods without any connected activity.
 
 See [TODO.md](TODO.md) for verified features, gaps, and backlog. See
 [ARCHITECTURE.md](ARCHITECTURE.md) for test coverage and loader-specific

@@ -27,11 +27,21 @@ public final class MineScapeClientState {
 
     private static PlayerSkillsData skills = new PlayerSkillsData();
     private static final List<XpDrop> XP_DROPS = new ArrayList<>();
+    private static boolean hudVisible = true;
 
     private MineScapeClientState() {}
 
     public static PlayerSkillsData skills() {
         return skills;
+    }
+
+    public static boolean isHudVisible() {
+        return hudVisible;
+    }
+
+    public static boolean toggleHud() {
+        hudVisible = !hudVisible;
+        return hudVisible;
     }
 
     public static void updateSkills(String serialized) {

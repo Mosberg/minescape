@@ -13,6 +13,26 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class MineScapeRpgTest {
     @Test
+    void clientActionRulesAcceptKnownActionsAndRejectUnknownPayloads() {
+        assertTrue(ClientActionRules.isValid("prayer", "thick_skin"));
+        assertTrue(ClientActionRules.isValid("spell", "wind_strike"));
+        assertTrue(ClientActionRules.isValid("buy", "air_rune"));
+        assertTrue(ClientActionRules.isValid("fletch_bow", "oak_shortbow"));
+        assertTrue(ClientActionRules.isValid("fletch_arrows", "iron_arrows"));
+
+        assertFalse(ClientActionRules.isValid("prayer", "unknown"));
+        assertFalse(ClientActionRules.isValid("spell", "unknown"));
+        assertFalse(ClientActionRules.isValid("buy", "unknown"));
+        assertFalse(ClientActionRules.isValid("fletch_bow", "iron_arrows"));
+        assertFalse(ClientActionRules.isValid("unknown", "anything"));
+        assertFalse(ClientActionRules.isValid(null, "anything"));
+        assertFalse(ClientActionRules.isValid("buy", null));
+        assertFalse(ClientActionRules.isValid("buy", " "));
+        assertFalse(ClientActionRules.isValid("x".repeat(ClientActionRules.MAX_ACTION_LENGTH + 1), "air_rune"));
+        assertFalse(ClientActionRules.isValid("buy", "x".repeat(ClientActionRules.MAX_ARGUMENT_LENGTH + 1)));
+    }
+
+    @Test
     void configLampLightLevelBoundsAndFallbackAreStable() {
         assertEquals(12, MineScapeConfigDefaults.LAMP_LIGHT_LEVEL_DEFAULT);
         assertEquals(0, MineScapeConfigDefaults.clampLampLightLevel(-1));

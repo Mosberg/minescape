@@ -67,6 +67,10 @@ has a usable training method. See [ARCHITECTURE.md](ARCHITECTURE.md) for details
   player-state persistence, and melee cooldown state.
 - [ ] Expand loader GameTests to cover networking, combat cancellation, and
   explicit cross-loader parity cases.
+- [x] Add explicit Fabric and NeoForge GameTest parity assertions for the
+  shared player-state, melee-cooldown, and client-action allowlist rules.
+- [x] Reject unknown or malformed client action payloads with shared
+  server-side allowlist and catalog checks on Fabric and NeoForge.
 - [x] Add shared lamp configuration bounds/parsing, English localization
   coverage for registered content and core UI keys, and configuration tests.
 - [x] Add the shared persistent quest foundation, the repeat-proof "A Copper

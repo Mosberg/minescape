@@ -70,3 +70,14 @@ tasks.named("processResources", ProcessResources) {
         expand(expandProps)
     }
 }
+
+tasks.register("syncGeneratedAssetsToCommon", Copy) {
+    group = "build"
+    description = "Generate MineScape models and sync shared assets into common resources."
+    dependsOn tasks.named("runDatagen")
+    into rootProject.file("common/src/main/resources")
+    from(layout.projectDirectory.dir("src/main/generated/assets/minescape")) {
+        include "blockstates/**", "items/**", "models/**"
+        into "assets/minescape"
+    }
+}

@@ -14,9 +14,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.NonNull;
 
-/**
- * Classic RuneScape-inspired Skills, Prayers, Magic Spellbook, and General Store UI.
- */
+/** MineScape's skills, Prayers, Magic, and shop journal screen. */
 public final class MineScapeSkillsScreen extends Screen {
     private enum Tab {
         SKILLS,
@@ -182,9 +180,7 @@ public final class MineScapeSkillsScreen extends Screen {
         boolean compactLayout = this.height < 180;
         int panelTop = compactLayout ? 2 : 16;
         int panelBottom = this.height - (compactLayout ? 2 : 12);
-        graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelBottom, MineScapeUiStyle.PANEL);
-        graphics.fill(panelLeft + 2, panelTop + 2, panelLeft + panelWidth - 2, panelBottom - 2,
-            MineScapeUiStyle.PANEL_INNER);
+        MineScapeUiStyle.drawPanel(graphics, panelLeft, panelTop, panelWidth, panelBottom - panelTop);
 
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
@@ -223,9 +219,9 @@ public final class MineScapeSkillsScreen extends Screen {
                 int x = centerX - panelWidth / 2 + 8 + col * (cellWidth + cellGap);
                 int y = bodyY + (row - firstRow) * rowGap;
 
-                graphics.fill(x, y, x + cellWidth, y + 28, 0xCC1E1913);
+                graphics.fill(x, y, x + cellWidth, y + 28, MineScapeUiStyle.CARD);
                 boolean hasIcon = MineScapeUiAssets.draw(
-                    graphics, "sprites/skills/skill-" + skill.id(), x + 4, y + 6, 16);
+                    graphics, "gui/" + skill.id().replace('_', '-'), x + 4, y + 6, 16);
                 int lvl = data.getLevel(skill);
                 int xp = data.getXp(skill);
                 float progress = XpTable.progressToNextLevel(xp);
@@ -241,11 +237,8 @@ public final class MineScapeSkillsScreen extends Screen {
                 MineScapeUiStyle.drawText(
                     graphics, this.font, String.format("%,d", xp), xpValueLeft, y + 15, MineScapeUiStyle.VALUE);
 
-                graphics.fill(x + 4, y + 25, x + cellWidth - 4, y + 27, MineScapeUiStyle.PROGRESS_TRACK);
-                int barW = Math.round((cellWidth - 8) * progress);
-                if (barW > 0) {
-                    graphics.fill(x + 4, y + 25, x + 4 + barW, y + 27, MineScapeUiStyle.SUCCESS);
-                }
+                MineScapeUiStyle.drawProgressBar(
+                    graphics, x + 4, y + 25, cellWidth - 8, 2, progress, MineScapeUiStyle.SUCCESS);
             }
         } else if (activeTab == Tab.PRAYER) {
             PrayerType[] prayers = PrayerType.values();
@@ -254,7 +247,7 @@ public final class MineScapeSkillsScreen extends Screen {
             int endRow = Math.min(prayers.length, scrollOffset + visibleRows);
             for (int i = scrollOffset; i < endRow; i++) {
                 MineScapeUiAssets.draw(
-                    graphics, "sprites/prayers/prayer-" + prayers[i].id(),
+                    graphics, "gui/" + prayers[i].id().replace('_', '-'),
                     centerX - panelWidth / 2 + 10, bodyY + (i - scrollOffset) * 24 + 2, 16);
             }
         } else if (activeTab == Tab.MAGIC) {
@@ -267,7 +260,7 @@ public final class MineScapeSkillsScreen extends Screen {
                     ? "high_level_alchemy"
                     : spells[i].id();
                 MineScapeUiAssets.draw(
-                    graphics, "sprites/spells/spell-" + spriteId,
+                    graphics, "gui/" + spriteId.replace('_', '-'),
                     centerX - panelWidth / 2 + 10, bodyY + (i - scrollOffset) * 26 + 2, 16);
             }
         } else if (activeTab == Tab.SHOP) {

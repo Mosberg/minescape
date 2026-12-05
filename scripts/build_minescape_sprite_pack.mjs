@@ -101,10 +101,15 @@ const HANDHELD_ITEM_IDS = new Set([
 ]);
 
 function parseArguments(args) {
-  const options = { assets: path.join(projectRoot, "assets"), output: null };
+  const options = {
+    assets: null,
+    alignedItems: path.join(projectRoot, "assets", "canvas_resized_aligned_item"),
+    alignedGui: path.join(projectRoot, "assets", "canvas_resized_aligned_gui"),
+    output: null,
+  };
   for (let index = 0; index < args.length; index += 1) {
     const option = args[index];
-    if (option !== "--assets" && option !== "--output") {
+    if (!["--assets", "--aligned-items", "--aligned-gui", "--output"].includes(option)) {
       throw new Error(`Unknown option: ${option}`);
     }
 
@@ -112,7 +117,13 @@ function parseArguments(args) {
     if (!value || value.startsWith("--")) {
       throw new Error(`Expected a path after ${option}.`);
     }
-    options[option === "--assets" ? "assets" : "output"] = path.resolve(value);
+    const optionKey = {
+      "--assets": "assets",
+      "--aligned-items": "alignedItems",
+      "--aligned-gui": "alignedGui",
+      "--output": "output",
+    }[option];
+    options[optionKey] = path.resolve(value);
     index += 1;
   }
 
@@ -141,6 +152,14 @@ function safePathPart(value) {
     throw new Error(`Cannot make a safe resource path from "${value}".`);
   }
   return part;
+}
+
+function safeResourceName(value) {
+  const name = value.toLowerCase().replace(/[^a-z0-9_.-]+/g, "-").replace(/^-+|-+$/g, "");
+  if (!name) {
+    throw new Error(`Cannot make a safe Minecraft resource name from "${value}".`);
+  }
+  return name;
 }
 
 function imageStem(filename) {
@@ -233,6 +252,151 @@ async function loadAssetEntries(assetRoot) {
     a.category.localeCompare(b.category) || a.name.localeCompare(b.name) || String(a.id).localeCompare(String(b.id)));
 }
 
+async function listFilesRecursively(directory) {
+  const files = [];
+  for (const entry of (await readdir(directory, { withFileTypes: true }))
+    .sort((left, right) => left.name.localeCompare(right.name))) {
+    const entryPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...await listFilesRecursively(entryPath));
+    } else if (entry.isFile()) {
+      files.push(entryPath);
+    }
+  }
+  return files;
+}
+
+function displayName(value) {
+  return value.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function displayCategory(value) {
+  return displayName(value).replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+}
+
+async function loadAlignedAssetEntries(assetRoot, alignedItemRoot, alignedGuiRoot) {
+  const itemTextureRoot = path.join(
+    alignedItemRoot, "assets", "minescape", "textures", "item",
+  );
+  const itemDefinitionRoot = path.join(alignedItemRoot, "assets", "minescape", "items");
+  const itemModelRoot = path.join(alignedItemRoot, "assets", "minescape", "models", "item");
+  const guiTextureRoot = path.join(
+    alignedGuiRoot, "assets", "minescape", "textures", "gui",
+  );
+  const [itemFiles, guiFiles, sourceItemFiles, sourceGuiFiles] = await Promise.all([
+    listFilesRecursively(itemTextureRoot),
+    listFilesRecursively(guiTextureRoot),
+    listFilesRecursively(path.join(assetRoot, "items")),
+    listFilesRecursively(path.join(assetRoot, "gui")),
+  ]);
+  const isPng = (filename) => path.extname(filename).toLowerCase() === ".png";
+
+  const itemMetadata = new Map();
+  for (const sourcePath of sourceItemFiles.filter((file) => isPng(file))) {
+    const relative = path.relative(path.join(assetRoot, "items"), sourcePath);
+    const categoryId = relative.split(path.sep)[0];
+    const match = /^(\d+)-(.+)$/.exec(imageStem(sourcePath));
+    if (!match) {
+      continue;
+    }
+    if (itemMetadata.has(match[1])) {
+      throw new Error(`Multiple source item images use cache ID ${match[1]}.`);
+    }
+    itemMetadata.set(match[1], {
+      categoryId,
+      name: displayName(match[2]),
+    });
+  }
+
+  const guiMetadata = new Map();
+  for (const sourcePath of sourceGuiFiles.filter((file) => isPng(file))) {
+    const relative = path.relative(path.join(assetRoot, "gui"), sourcePath);
+    const [categoryId] = relative.split(path.sep);
+    const normalizedName = normalizeName(imageStem(sourcePath));
+    const matches = guiMetadata.get(normalizedName) || [];
+    matches.push({
+      categoryId,
+      name: displayName(imageStem(sourcePath)),
+    });
+    guiMetadata.set(normalizedName, matches);
+  }
+
+  if (itemFiles.filter((file) => isPng(file)).length === 0) {
+    throw new Error(`No aligned item PNG files were found in ${itemTextureRoot}.`);
+  }
+  if (guiFiles.filter((file) => isPng(file)).length === 0) {
+    throw new Error(`No aligned GUI PNG files were found in ${guiTextureRoot}.`);
+  }
+
+  const entries = [];
+  const texturePaths = new Set();
+  for (const sourcePath of [...itemFiles, ...guiFiles].filter((file) => isPng(file))) {
+    const stem = imageStem(sourcePath);
+    const isGui = isWithin(guiTextureRoot, sourcePath);
+    const idMatch = isGui ? null : /^(\d+)-(.+)$/.exec(stem);
+    const metadata = isGui
+      ? guiMetadata.get(normalizeName(stem))?.[0]
+      : itemMetadata.get(idMatch?.[1]);
+    if (isGui && (!metadata || guiMetadata.get(normalizeName(stem)).length !== 1)) {
+      throw new Error(`Could not map aligned GUI icon "${stem}" to one source category.`);
+    }
+
+    const resourceKey = safeResourceName(stem);
+    if (resourceKey !== stem) {
+      throw new Error(`Aligned resource name is not Minecraft-safe: ${stem}`);
+    }
+    const categoryId = metadata?.categoryId || (isGui ? "gui" : "items");
+    const texturePath = `${isGui ? "gui" : "item"}/${resourceKey}`;
+    if (texturePaths.has(texturePath)) {
+      throw new Error(`Duplicate aligned resource path: ${texturePath}`);
+    }
+    texturePaths.add(texturePath);
+
+    const entry = {
+      key: resourceKey,
+      id: idMatch ? Number(idMatch[1]) : null,
+      name: metadata?.name || displayName(idMatch?.[2] || stem),
+      category: displayCategory(categoryId),
+      categoryId,
+      tags: idMatch ? [idMatch[1], categoryId] : [categoryId],
+      sourcePath,
+      sourceName: path.basename(sourcePath),
+      texturePath,
+    };
+
+    if (!isGui) {
+      const itemDefinitionPath = path.join(itemDefinitionRoot, `${stem}.json`);
+      const itemModelPath = path.join(itemModelRoot, `${stem}.json`);
+      let itemDefinition;
+      let itemModel;
+      try {
+        [itemDefinition, itemModel] = await Promise.all([
+          readFile(itemDefinitionPath, "utf8").then(JSON.parse),
+          readFile(itemModelPath, "utf8").then(JSON.parse),
+        ]);
+      } catch (error) {
+        throw new Error(`Missing or invalid aligned item model for "${stem}": ${error.message}`);
+      }
+      const modelId = `minescape:item/${stem}`;
+      if (
+        itemDefinition.model?.type !== "minecraft:model"
+        || itemDefinition.model.model !== modelId
+        || itemModel.textures?.layer0 !== modelId
+      ) {
+        throw new Error(`Aligned item model JSON does not reference its texture: ${stem}.`);
+      }
+      entry.itemDefinitionSourcePath = itemDefinitionPath;
+      entry.itemModelSourcePath = itemModelPath;
+    }
+    entries.push(entry);
+  }
+
+  return entries.sort((left, right) =>
+    left.category.localeCompare(right.category)
+    || left.name.localeCompare(right.name)
+    || String(left.id).localeCompare(String(right.id)));
+}
+
 async function findItemOverrides(entries) {
   const modelRoot = path.join(
     projectRoot,
@@ -246,12 +410,22 @@ async function findItemOverrides(entries) {
     "item",
   );
   const overrides = [];
+  const missing = [];
 
   for (const [itemId, mapping] of CANONICAL_ITEM_ASSETS) {
     const matches = entries.filter((entry) => String(entry.id) === String(mapping.id));
+    if (matches.length === 0) {
+      missing.push({
+        itemId,
+        assetId: mapping.id,
+        categoryId: mapping.category,
+        reason: "No aligned source image exists for this cache ID.",
+      });
+      continue;
+    }
     if (matches.length !== 1) {
       throw new Error(
-        `Expected one manifest image for MineScape item "${itemId}" (asset ID ${mapping.id}), found ${matches.length}.`,
+        `Expected one aligned image for MineScape item "${itemId}" (asset ID ${mapping.id}), found ${matches.length}.`,
       );
     }
 
@@ -281,7 +455,7 @@ async function findItemOverrides(entries) {
       modelOverride: !hasCustomModel && !BOW_ITEM_IDS.has(itemId),
     });
   }
-  return overrides;
+  return { overrides, missing };
 }
 
 function itemDefinition(modelPath) {
@@ -331,8 +505,10 @@ async function runGifConverter(gifMappings) {
   }
 }
 
-async function buildPack({ assets, output }) {
-  const assetRoot = await realpath(assets);
+async function buildPack({ assets, alignedItems, alignedGui, output }) {
+  const assetRoot = path.join(projectRoot, "assets");
+  const alignedItemRoot = assets ? null : await realpath(alignedItems);
+  const alignedGuiRoot = assets ? null : await realpath(alignedGui);
   const outputParentPath = path.dirname(output);
   if (isWithin(projectRoot, output) || isWithin(projectRoot, outputParentPath)) {
     throw new Error("The generated resource pack must be outside the MineScape project folder.");
@@ -351,8 +527,10 @@ async function buildPack({ assets, output }) {
     }
   }
 
-  const entries = await loadAssetEntries(assetRoot);
-  const overrides = await findItemOverrides(entries);
+  const entries = assets
+    ? await loadAssetEntries(await realpath(assets))
+    : await loadAlignedAssetEntries(assetRoot, alignedItemRoot, alignedGuiRoot);
+  const { overrides, missing } = await findItemOverrides(entries);
   const stagePath = await mkdtemp(path.join(outputParent, ".minescape-sprite-pack-"));
   const gifMappings = [];
   const catalogEntries = [];
@@ -363,6 +541,10 @@ async function buildPack({ assets, output }) {
     for (const directory of spriteDirectories) {
       await mkdir(directory, { recursive: true });
     }
+    const itemDefinitionDirectory = path.join(stagePath, "assets", "minescape", "items");
+    const itemModelDirectory = path.join(stagePath, "assets", "minescape", "models", "item");
+    await mkdir(itemDefinitionDirectory, { recursive: true });
+    await mkdir(itemModelDirectory, { recursive: true });
 
     for (const entry of entries) {
       const extension = path.extname(entry.sourceName).toLowerCase();
@@ -378,6 +560,16 @@ async function buildPack({ assets, output }) {
       } else {
         await copyFile(entry.sourcePath, target);
       }
+      if (entry.itemDefinitionSourcePath && entry.itemModelSourcePath) {
+        await copyFile(
+          entry.itemDefinitionSourcePath,
+          path.join(itemDefinitionDirectory, path.basename(entry.itemDefinitionSourcePath)),
+        );
+        await copyFile(
+          entry.itemModelSourcePath,
+          path.join(itemModelDirectory, path.basename(entry.itemModelSourcePath)),
+        );
+      }
       catalogEntries.push({
         key: entry.key,
         id: entry.id,
@@ -392,11 +584,7 @@ async function buildPack({ assets, output }) {
     await runGifConverter(gifMappings);
 
     const itemTextureDirectory = path.join(stagePath, "assets", "minescape", "textures", "item");
-    const itemDefinitionDirectory = path.join(stagePath, "assets", "minescape", "items");
-    const itemModelDirectory = path.join(stagePath, "assets", "minescape", "models", "item");
     await mkdir(itemTextureDirectory, { recursive: true });
-    await mkdir(itemDefinitionDirectory, { recursive: true });
-    await mkdir(itemModelDirectory, { recursive: true });
     for (const override of overrides) {
       const texture = path.join(
         stagePath,
@@ -439,6 +627,11 @@ async function buildPack({ assets, output }) {
       `${JSON.stringify(overrides, null, 2)}\n`,
       "utf8",
     );
+    await writeFile(
+      path.join(stagePath, "assets", "minescape", "missing_item_sprites.json"),
+      `${JSON.stringify(missing, null, 2)}\n`,
+      "utf8",
+    );
     await rename(stagePath, output);
   } catch (error) {
     await rm(stagePath, { recursive: true, force: true });
@@ -450,6 +643,9 @@ async function buildPack({ assets, output }) {
   console.log(
     `Mapped ${overrides.length} canonical item sprites; generated ${overrides.filter((entry) => entry.modelOverride).length} item models. Bow pull models stay native.`,
   );
+  if (missing.length > 0) {
+    console.warn(`No aligned source image exists for ${missing.length} registered item sprite mapping(s); see missing_item_sprites.json.`);
+  }
   console.log("The source images and generated pack are not part of the mod or repository.");
 }
 

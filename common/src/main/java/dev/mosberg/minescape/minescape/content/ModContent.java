@@ -31,6 +31,7 @@ public final class ModContent {
         "prayer_altar",
         "lumbridge_lodestone",
         "fletching_table",
+        "runecrafting_altar",
         "farming_patch",
         "agility_rope",
         "agility_balance",

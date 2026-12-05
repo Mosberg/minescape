@@ -30,7 +30,11 @@ public final class MineScapeDataProvider implements DataProvider {
         "yew_longbow", "magic_longbow"
     );
 
-    private static final Map<String, String> VANILLA_ITEM_MODELS = Map.ofEntries(
+    private static final Set<String> ARMOR_ITEMS = Set.of(
+        "rune_helmet", "rune_platebody", "rune_platelegs", "rune_boots"
+    );
+
+    private static final Map<String, String> VANILLA_ITEM_TEXTURES = Map.ofEntries(
         Map.entry("logs", "minecraft:block/oak_log"),
         Map.entry("oak_logs", "minecraft:block/oak_log"),
         Map.entry("willow_logs", "minecraft:block/birch_log"),
@@ -58,12 +62,6 @@ public final class MineScapeDataProvider implements DataProvider {
         "adamantite_ore_vein", "minescape:adamantite_ore",
         "runite_ore_vein", "minescape:runite_ore"
     );
-    private static final Map<String, String> VANILLA_BLOCK_MODELS = Map.of(
-        "agility_rope", "minecraft:block/scaffolding",
-        "agility_balance", "minecraft:block/stripped_oak_log",
-        "agility_wall", "minecraft:block/mossy_stone_bricks"
-    );
-
     private final FabricPackOutput output;
 
     public MineScapeDataProvider(FabricPackOutput output) {
@@ -93,41 +91,26 @@ public final class MineScapeDataProvider implements DataProvider {
         lang.addProperty("itemGroup.minescape", "MineScape");
         lang.addProperty("key.minescape.skills", "Open MineScape Journal");
         lang.addProperty("key.minescape.assets", "Open MineScape Sprite Library");
+        lang.addProperty("key.minescape.toggle_hud", "Toggle MineScape HUD");
+        lang.addProperty("message.minescape.hud_enabled", "MineScape HUD enabled");
+        lang.addProperty("message.minescape.hud_disabled", "MineScape HUD hidden");
 
         for (String blockId : ModContent.ALL_BLOCK_IDS) {
             lang.addProperty("block.minescape." + blockId, toTitleCase(blockId));
             lang.addProperty("item.minescape." + blockId, toTitleCase(blockId));
 
-            JsonObject blockModel = new JsonObject();
-            if ("fletching_table".equals(blockId)) {
-                blockModel.addProperty("parent", "minecraft:block/crafting_table");
-            } else if ("runecrafting_altar".equals(blockId)) {
-                blockModel.addProperty("parent", "minecraft:block/cube_all");
-                JsonObject textures = new JsonObject();
-                textures.addProperty("all", "minecraft:block/chiseled_stone_bricks");
-                blockModel.add("textures", textures);
-            } else if ("farming_patch".equals(blockId)) {
-                blockModel.addProperty("parent", "minecraft:block/crop");
-                JsonObject textures = new JsonObject();
-                textures.addProperty("crop", "minecraft:block/wheat_stage7");
-                blockModel.add("textures", textures);
-            } else if (VANILLA_BLOCK_MODELS.containsKey(blockId)) {
-                blockModel.addProperty("parent", VANILLA_BLOCK_MODELS.get(blockId));
-            } else {
-                blockModel.addProperty("parent", "minecraft:block/cube_all");
-                JsonObject textures = new JsonObject();
-                textures.addProperty("all", "minescape:block/" + blockId);
-                blockModel.add("textures", textures);
-            }
+            JsonObject blockModel = blockModel(blockId, 7);
             futures.add(DataProvider.saveStable(cache, blockModel, blockModelProvider.json(id(blockId))));
 
             JsonObject variants = new JsonObject();
             if ("farming_patch".equals(blockId)) {
                 for (int age = 0; age <= 7; age++) {
+                    futures.add(DataProvider.saveStable(
+                        cache,
+                        blockModel(blockId, age),
+                        blockModelProvider.json(id("farming_patch_stage_" + age))));
                     JsonObject variant = new JsonObject();
-                    variant.addProperty(
-                        "model",
-                        age == 0 ? "minecraft:block/farmland" : "minescape:block/farming_patch");
+                    variant.addProperty("model", "minescape:block/farming_patch_stage_" + age);
                     variants.add("age=" + age, variant);
                 }
             } else {
@@ -152,28 +135,27 @@ public final class MineScapeDataProvider implements DataProvider {
             }
             lang.addProperty("item.minescape." + itemId, toTitleCase(itemId));
 
+            String texture = VANILLA_ITEM_TEXTURES.getOrDefault(itemId, "minescape:item/" + itemId);
             if (BOW_ITEMS.contains(itemId)) {
-                futures.add(DataProvider.saveStable(cache, bowItemDefinition(),
+                futures.add(DataProvider.saveStable(cache, bowItemDefinition(itemId),
                     itemDefProvider.json(id(itemId))));
+                futures.add(DataProvider.saveStable(
+                    cache,
+                    itemModel(itemId, texture, -1),
+                    itemModelProvider.json(id(itemId))));
+                for (int drawState = 0; drawState <= 2; drawState++) {
+                    futures.add(DataProvider.saveStable(
+                        cache,
+                        itemModel(itemId, texture, drawState),
+                        itemModelProvider.json(id(itemId + "_pulling_" + drawState))));
+                }
                 continue;
             }
 
-            String vanillaModel = VANILLA_ITEM_MODELS.get(itemId);
-            if (vanillaModel != null) {
-                futures.add(DataProvider.saveStable(cache, itemDefinition(vanillaModel),
-                    itemDefProvider.json(id(itemId))));
-                continue;
-            }
-
-            JsonObject itemModel = new JsonObject();
-            itemModel.addProperty("parent", HANDHELD_ITEMS.contains(itemId)
-                ? "minecraft:item/handheld"
-                : "minecraft:item/generated");
-            JsonObject textures = new JsonObject();
-            textures.addProperty("layer0", "minescape:item/" + itemId);
-            itemModel.add("textures", textures);
-            futures.add(DataProvider.saveStable(cache, itemModel, itemModelProvider.json(id(itemId))));
-
+            futures.add(DataProvider.saveStable(
+                cache,
+                itemModel(itemId, texture, -1),
+                itemModelProvider.json(id(itemId))));
             futures.add(DataProvider.saveStable(cache, itemDefinition("minescape:item/" + itemId),
                 itemDefProvider.json(id(itemId))));
         }
@@ -258,21 +240,294 @@ public final class MineScapeDataProvider implements DataProvider {
         return root;
     }
 
-    private static JsonObject bowItemDefinition() {
+    private static JsonObject itemModel(String itemId, String texture, int drawState) {
+        JsonObject model = new JsonObject();
+        model.addProperty("gui_light", "front");
+        model.addProperty("ambientocclusion", false);
+
+        JsonObject textures = new JsonObject();
+        textures.addProperty("layer0", texture);
+        model.add("textures", textures);
+
+        float depth = BOW_ITEMS.contains(itemId) ? 1.5f
+            : HANDHELD_ITEMS.contains(itemId) ? 2.25f
+            : ARMOR_ITEMS.contains(itemId) ? 3.5f
+            : itemId.endsWith("_arrows") ? 1.5f
+            : 3.0f;
+        float inset = drawState == 2 ? 1.0f : drawState == 1 ? 0.5f : 0.0f;
+        JsonArray elements = new JsonArray();
+        elements.add(spriteElement(inset, depth));
+        model.add("elements", elements);
+        addItemDisplayTransforms(model, HANDHELD_ITEMS.contains(itemId) || BOW_ITEMS.contains(itemId));
+        return model;
+    }
+
+    private static JsonObject spriteElement(float inset, float depth) {
+        JsonObject element = new JsonObject();
+        element.add("from", vector(inset, inset, 8.0f - depth / 2.0f));
+        element.add("to", vector(16.0f - inset, 16.0f - inset, 8.0f + depth / 2.0f));
+
+        JsonObject faces = new JsonObject();
+        addFace(faces, "north", "#layer0", 0, 0, 16, 16);
+        addFace(faces, "south", "#layer0", 0, 0, 16, 16);
+        addFace(faces, "east", "#layer0", 15, 0, 16, 16);
+        addFace(faces, "west", "#layer0", 0, 0, 1, 16);
+        addFace(faces, "up", "#layer0", 0, 0, 16, 1);
+        addFace(faces, "down", "#layer0", 0, 15, 16, 16);
+        element.add("faces", faces);
+        return element;
+    }
+
+    private static JsonObject blockModel(String blockId, int cropStage) {
+        JsonObject model = new JsonObject();
+        JsonObject textures = new JsonObject();
+        JsonArray elements = new JsonArray();
+
+        if (blockId.endsWith("_ore_vein")) {
+            addTexture(textures, "stone", "minecraft:block/stone");
+            addTexture(textures, "ore", "minescape:block/" + blockId);
+            addCuboid(elements, 0, 0, 0, 16, 8, 16, "#stone");
+            addCuboid(elements, 2, 7, 3, 7, 13, 9, "#ore");
+            addCuboid(elements, 8, 7, 1, 13, 14, 8, "#ore");
+            addCuboid(elements, 6, 7, 9, 12, 12, 15, "#ore");
+        } else if ("runescape_anvil".equals(blockId)) {
+            addTexture(textures, "metal", "minecraft:block/iron_block");
+            addTexture(textures, "anvil", "minescape:block/runescape_anvil");
+            addCuboid(elements, 3, 0, 4, 13, 4, 12, "#metal");
+            addCuboid(elements, 5, 4, 6, 11, 11, 10, "#metal");
+            addCuboid(elements, 1, 11, 3, 15, 15, 13, "#anvil");
+            addCuboid(elements, 0, 12, 6, 4, 14, 10, "#anvil");
+        } else if ("prayer_altar".equals(blockId)) {
+            addTexture(textures, "stone", "minecraft:block/chiseled_stone_bricks");
+            addTexture(textures, "altar", "minescape:block/prayer_altar");
+            addCuboid(elements, 1, 0, 1, 15, 4, 15, "#stone");
+            addCuboid(elements, 2, 4, 2, 14, 6, 14, "#altar");
+            addCuboid(elements, 5, 6, 5, 11, 12, 11, "#altar");
+            addCuboid(elements, 3, 12, 3, 13, 14, 13, "#stone");
+            addCuboid(elements, 4, 14, 4, 12, 16, 12, "#altar");
+        } else if ("lumbridge_lodestone".equals(blockId)) {
+            addTexture(textures, "stone", "minecraft:block/stone_bricks");
+            addTexture(textures, "lodestone", "minescape:block/lumbridge_lodestone");
+            addTexture(textures, "core", "minecraft:block/amethyst_block");
+            addCuboid(elements, 1, 0, 1, 15, 4, 15, "#stone");
+            addCuboid(elements, 3, 4, 3, 13, 8, 13, "#lodestone");
+            addCuboid(elements, 5, 8, 5, 11, 13, 11, "#core");
+            addCuboid(elements, 4, 13, 4, 12, 15, 12, "#lodestone");
+        } else if ("fletching_table".equals(blockId)) {
+            addTexture(textures, "wood", "minecraft:block/oak_planks");
+            addTexture(textures, "top", "minecraft:block/crafting_table_top");
+            addTexture(textures, "side", "minecraft:block/crafting_table_side");
+            addCuboid(elements, 1, 10, 1, 15, 16, 15, "#top");
+            addCuboid(elements, 2, 0, 2, 5, 10, 5, "#wood");
+            addCuboid(elements, 11, 0, 2, 14, 10, 5, "#wood");
+            addCuboid(elements, 2, 0, 11, 5, 10, 14, "#wood");
+            addCuboid(elements, 11, 0, 11, 14, 10, 14, "#wood");
+            addCuboid(elements, 1, 9, 1, 15, 11, 15, "#side");
+        } else if ("runecrafting_altar".equals(blockId)) {
+            addTexture(textures, "stone", "minecraft:block/chiseled_stone_bricks");
+            addTexture(textures, "rune", "minecraft:block/amethyst_block");
+            addCuboid(elements, 1, 0, 1, 15, 3, 15, "#stone");
+            addCuboid(elements, 3, 3, 3, 13, 6, 13, "#stone");
+            addCuboid(elements, 5, 6, 5, 11, 11, 11, "#stone");
+            addCuboid(elements, 6, 11, 6, 10, 15, 10, "#rune");
+            addCuboid(elements, 4, 14, 4, 12, 16, 12, "#stone");
+        } else if ("farming_patch".equals(blockId)) {
+            return farmingPatchModel(cropStage);
+        } else if ("agility_rope".equals(blockId)) {
+            addTexture(textures, "wood", "minecraft:block/oak_planks");
+            addTexture(textures, "rope", "minecraft:block/stripped_oak_log");
+            addCuboid(elements, 0, 0, 6, 3, 16, 10, "#wood");
+            addCuboid(elements, 13, 0, 6, 16, 16, 10, "#wood");
+            addCuboid(elements, 3, 4, 7, 13, 6, 9, "#wood");
+            addCuboid(elements, 3, 13, 5, 13, 14, 6, "#rope");
+            addCuboid(elements, 3, 13, 10, 13, 14, 11, "#rope");
+            for (int x = 4; x <= 12; x += 2) {
+                addCuboid(elements, x, 4, 6, x + 1, 5, 10, "#wood");
+            }
+        } else if ("agility_balance".equals(blockId)) {
+            addTexture(textures, "wood", "minecraft:block/stripped_oak_log");
+            addTexture(textures, "top", "minecraft:block/oak_planks");
+            addCuboid(elements, 2, 0, 5, 5, 7, 11, "#wood");
+            addCuboid(elements, 11, 0, 5, 14, 7, 11, "#wood");
+            addCuboid(elements, 0, 7, 6, 16, 10, 10, "#top");
+        } else if ("agility_wall".equals(blockId)) {
+            addTexture(textures, "brick", "minecraft:block/mossy_stone_bricks");
+            addCuboid(elements, 2, 0, 4, 14, 4, 12, "#brick");
+            addCuboid(elements, 1, 4, 4, 15, 8, 12, "#brick");
+            addCuboid(elements, 2, 8, 4, 14, 12, 12, "#brick");
+            addCuboid(elements, 1, 12, 4, 15, 15, 12, "#brick");
+        } else {
+            throw new IllegalArgumentException("No custom block model for " + blockId);
+        }
+
+        model.add("textures", textures);
+        model.add("elements", elements);
+        addBlockDisplayTransforms(model);
+        return model;
+    }
+
+    private static JsonObject farmingPatchModel(int age) {
+        JsonObject model = new JsonObject();
+        JsonObject textures = new JsonObject();
+        addTexture(textures, "soil_side", "minecraft:block/farmland_side");
+        addTexture(textures, "soil_top", "minecraft:block/farmland_top");
+        addTexture(textures, "soil_bottom", "minecraft:block/dirt");
+        addTexture(textures, "crop", "minecraft:block/wheat_stage" + age);
+
+        JsonArray elements = new JsonArray();
+        JsonObject soil = cuboid(0, 0, 0, 16, 3, 16, "#soil_side");
+        JsonObject soilFaces = soil.getAsJsonObject("faces");
+        soilFaces.getAsJsonObject("up").addProperty("texture", "#soil_top");
+        soilFaces.getAsJsonObject("down").addProperty("texture", "#soil_bottom");
+        elements.add(soil);
+
+        if (age > 0) {
+            float height = 4.0f + age * 1.25f;
+            addCuboid(elements, 7, 3, 7, 9, height, 9, "#crop");
+            int leafCount = Math.min(3, (age + 1) / 2);
+            for (int leaf = 0; leaf < leafCount; leaf++) {
+                float y = 4.0f + leaf * 2.5f;
+                addCuboid(elements, 3, y, 7, 13, y + 1.0f, 9, "#crop");
+                addCuboid(elements, 7, y, 3, 9, y + 1.0f, 13, "#crop");
+            }
+            if (age >= 6) {
+                addTexture(textures, "harvest", "minescape:item/guam_leaf");
+                addCuboid(elements, 5, height - 1.5f, 5, 7, height, 7, "#harvest");
+                addCuboid(elements, 9, height - 1.5f, 9, 11, height, 11, "#harvest");
+            }
+        }
+
+        model.add("textures", textures);
+        model.add("elements", elements);
+        addBlockDisplayTransforms(model);
+        return model;
+    }
+
+    private static void addTexture(JsonObject textures, String key, String texture) {
+        textures.addProperty(key, texture);
+    }
+
+    private static void addCuboid(
+        JsonArray elements,
+        float fromX,
+        float fromY,
+        float fromZ,
+        float toX,
+        float toY,
+        float toZ,
+        String texture
+    ) {
+        elements.add(cuboid(fromX, fromY, fromZ, toX, toY, toZ, texture));
+    }
+
+    private static JsonObject cuboid(
+        float fromX,
+        float fromY,
+        float fromZ,
+        float toX,
+        float toY,
+        float toZ,
+        String texture
+    ) {
+        JsonObject element = new JsonObject();
+        element.add("from", vector(fromX, fromY, fromZ));
+        element.add("to", vector(toX, toY, toZ));
+        JsonObject faces = new JsonObject();
+        for (String face : List.of("north", "south", "east", "west", "up", "down")) {
+            addFace(faces, face, texture, 0, 0, 16, 16);
+        }
+        element.add("faces", faces);
+        return element;
+    }
+
+    private static void addFace(
+        JsonObject faces,
+        String side,
+        String texture,
+        float u1,
+        float v1,
+        float u2,
+        float v2
+    ) {
+        JsonObject face = new JsonObject();
+        face.addProperty("texture", texture);
+        face.add("uv", vector(u1, v1, u2, v2));
+        faces.add(side, face);
+    }
+
+    private static JsonArray vector(float... values) {
+        JsonArray result = new JsonArray();
+        for (float value : values) {
+            result.add(value);
+        }
+        return result;
+    }
+
+    private static void addItemDisplayTransforms(JsonObject model, boolean handheld) {
+        JsonObject display = new JsonObject();
+        display.add("gui", displayTransform(new float[] {30, 225, 0}, new float[] {0, 0, 0},
+            new float[] {0.82f, 0.82f, 0.82f}));
+        display.add("ground", displayTransform(new float[] {0, 0, 0}, new float[] {0, 2.2f, 0},
+            new float[] {0.58f, 0.58f, 0.58f}));
+        display.add("fixed", displayTransform(new float[] {0, 180, 0}, new float[] {0, 0, 0},
+            new float[] {0.82f, 0.82f, 0.82f}));
+        display.add("thirdperson_righthand", displayTransform(new float[] {0, -90, 55},
+            new float[] {0, 3.5f, 0}, new float[] {handheld ? 0.72f : 0.58f, handheld ? 0.72f : 0.58f,
+                handheld ? 0.72f : 0.58f}));
+        display.add("thirdperson_lefthand", displayTransform(new float[] {0, 90, -55},
+            new float[] {0, 3.5f, 0}, new float[] {handheld ? 0.72f : 0.58f, handheld ? 0.72f : 0.58f,
+                handheld ? 0.72f : 0.58f}));
+        display.add("firstperson_righthand", displayTransform(new float[] {0, -90, 25},
+            new float[] {1.13f, 3.2f, 1.13f}, new float[] {handheld ? 0.68f : 0.52f,
+                handheld ? 0.68f : 0.52f, handheld ? 0.68f : 0.52f}));
+        display.add("firstperson_lefthand", displayTransform(new float[] {0, 90, -25},
+            new float[] {1.13f, 3.2f, 1.13f}, new float[] {handheld ? 0.68f : 0.52f,
+                handheld ? 0.68f : 0.52f, handheld ? 0.68f : 0.52f}));
+        model.add("display", display);
+    }
+
+    private static void addBlockDisplayTransforms(JsonObject model) {
+        JsonObject display = new JsonObject();
+        display.add("gui", displayTransform(new float[] {30, 225, 0}, new float[] {0, 0, 0},
+            new float[] {0.62f, 0.62f, 0.62f}));
+        display.add("ground", displayTransform(new float[] {0, 0, 0}, new float[] {0, 2, 0},
+            new float[] {0.35f, 0.35f, 0.35f}));
+        display.add("fixed", displayTransform(new float[] {0, 180, 0}, new float[] {0, 0, 0},
+            new float[] {0.62f, 0.62f, 0.62f}));
+        display.add("thirdperson_righthand", displayTransform(new float[] {75, 45, 0},
+            new float[] {0, 2.5f, 0}, new float[] {0.42f, 0.42f, 0.42f}));
+        display.add("thirdperson_lefthand", displayTransform(new float[] {75, 45, 0},
+            new float[] {0, 2.5f, 0}, new float[] {0.42f, 0.42f, 0.42f}));
+        display.add("firstperson_righthand", displayTransform(new float[] {0, 45, 0},
+            new float[] {0, 0, 0}, new float[] {0.4f, 0.4f, 0.4f}));
+        display.add("firstperson_lefthand", displayTransform(new float[] {0, 45, 0},
+            new float[] {0, 0, 0}, new float[] {0.4f, 0.4f, 0.4f}));
+        model.add("display", display);
+    }
+
+    private static JsonObject displayTransform(float[] rotation, float[] translation, float[] scale) {
+        JsonObject transform = new JsonObject();
+        transform.add("rotation", vector(rotation));
+        transform.add("translation", vector(translation));
+        transform.add("scale", vector(scale));
+        return transform;
+    }
+
+    private static JsonObject bowItemDefinition(String itemId) {
         JsonArray entries = new JsonArray();
-        entries.add(rangeEntry("minecraft:item/bow_pulling_1", 0.65f));
-        entries.add(rangeEntry("minecraft:item/bow_pulling_2", 0.9f));
+        entries.add(rangeEntry("minescape:item/" + itemId + "_pulling_1", 0.65f));
+        entries.add(rangeEntry("minescape:item/" + itemId + "_pulling_2", 0.9f));
 
         JsonObject range = new JsonObject();
         range.addProperty("type", "minecraft:range_dispatch");
         range.add("entries", entries);
-        range.add("fallback", modelReference("minecraft:item/bow_pulling_0"));
+        range.add("fallback", modelReference("minescape:item/" + itemId + "_pulling_0"));
         range.addProperty("property", "minecraft:use_duration");
         range.addProperty("scale", 0.05f);
 
         JsonObject condition = new JsonObject();
         condition.addProperty("type", "minecraft:condition");
-        condition.add("on_false", modelReference("minecraft:item/bow"));
+        condition.add("on_false", modelReference("minescape:item/" + itemId));
         condition.add("on_true", range);
         condition.addProperty("property", "minecraft:using_item");
 

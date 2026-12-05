@@ -1015,6 +1015,9 @@ public final class MineScapeGameplay {
     }
 
     public static void handleClientAction(ServerPlayer player, String action, String argument) {
+        if (!dev.mosberg.minescape.minescape.rpg.ClientActionRules.isValid(action, argument)) {
+            return;
+        }
         switch (action) {
             case "prayer" -> {
                 PrayerType prayer = PrayerType.byId(argument);

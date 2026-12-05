@@ -20,3 +20,14 @@ Thumbs.db
 /.assets
 /.dev
 assets/
+!common/src/main/resources/assets/
+!common/src/main/resources/assets/minescape/
+!common/src/main/resources/assets/minescape/models/
+!common/src/main/resources/assets/minescape/models/block/
+!common/src/main/resources/assets/minescape/models/block/farming_patch_stage_*.json
+!common/src/main/resources/assets/minescape/models/item/
+!common/src/main/resources/assets/minescape/models/item/*_pulling_*.json
+
+# Python
+__pycache__/
+*.py[cod]

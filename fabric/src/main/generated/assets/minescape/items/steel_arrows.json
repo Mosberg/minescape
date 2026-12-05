@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "minecraft:item/arrow"
+    "model": "minescape:item/steel_arrows"
   }
 }

@@ -2,6 +2,7 @@ package dev.mosberg.minescape.minescape.fabric;
 
 import dev.mosberg.minescape.minescape.rpg.MeleeCombatRules;
 import dev.mosberg.minescape.minescape.rpg.MeleeCombatState;
+import dev.mosberg.minescape.minescape.rpg.ClientActionRules;
 import dev.mosberg.minescape.minescape.rpg.PlayerSkillsData;
 import dev.mosberg.minescape.minescape.rpg.SlayerTaskCatalog;
 import dev.mosberg.minescape.minescape.rpg.Skill;
@@ -74,6 +75,11 @@ public final class MineScapeFabricGameTests {
             combatState.tryStartAttack(100, MeleeCombatRules.ATTACK_COOLDOWN_TICKS)
                 && !combatState.tryStartAttack(111, MeleeCombatRules.ATTACK_COOLDOWN_TICKS),
             "Fabric player attachments must enforce melee cooldowns");
+        helper.assertTrue(
+            ClientActionRules.isValid("prayer", "thick_skin")
+                && ClientActionRules.isValid("buy", "air_rune")
+                && !ClientActionRules.isValid("unknown", "anything"),
+            "Fabric must apply the shared client-action allowlist");
         helper.succeed();
     }
 }

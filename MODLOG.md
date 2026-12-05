@@ -320,3 +320,24 @@ reported no whitespace errors.
   :neoforge:runGameTestServer :fabric:runGametest` succeeded. The 3 NeoForge
   and 4 Fabric GameTests passed; static validation reported zero issues and
   `git diff --check` is clean.
+
+## Shared client-action validation
+
+- Added a loader-neutral allowlist for prayer, spell, shop, bow-Fletching, and
+  arrow-Fletching network actions. Invalid, unknown, wrong-category, and
+  blank payload arguments are rejected before loader gameplay code runs.
+- Added JUnit coverage for accepted and rejected action/argument combinations
+  and wired the check into both Fabric and NeoForge server action handlers.
+- **Verification:** `.\gradlew.bat :common:test --rerun-tasks` passed with the
+  new common tests. Static validation remains zero issues and the patch passes
+  `git diff --check`.
+
+## Cross-loader action parity coverage
+
+- Extended the shared action validator with explicit action/argument length
+  limits and unit coverage for oversized payload fields.
+- Added matching Fabric and NeoForge GameTest assertions for the shared
+  allowlist alongside existing player-state and melee-cooldown checks.
+- Remaining networking, combat-cancellation, and broader visual verification
+  require live loader test sessions and are not represented as passing just
+  because these source-level checks succeed.

@@ -261,6 +261,11 @@ public final class MineScapeNeoForge {
                         combatState.tryStartAttack(100, MeleeCombatRules.ATTACK_COOLDOWN_TICKS)
                                 && !combatState.tryStartAttack(111, MeleeCombatRules.ATTACK_COOLDOWN_TICKS),
                         "NeoForge player attachments must enforce melee cooldowns");
+                helper.assertTrue(
+                        dev.mosberg.minescape.minescape.rpg.ClientActionRules.isValid("prayer", "thick_skin")
+                                && dev.mosberg.minescape.minescape.rpg.ClientActionRules.isValid("buy", "air_rune")
+                                && !dev.mosberg.minescape.minescape.rpg.ClientActionRules.isValid("unknown", "anything"),
+                        "NeoForge must apply the shared client-action allowlist");
                 helper.succeed();
             });
 
